@@ -1,0 +1,15 @@
+import test from "node:test";import assert from "node:assert/strict";import {defaults} from "../src/config.js";import * as E from "../src/engine.js";
+const make=()=>E.createGame(defaults,12);
+const choose=(s,type)=>E.getLegalActions(s).find(a=>a.type===type);
+test("valid configuration and first hand",()=>{assert.deepEqual(E.validateConfig(defaults),[]);const s=make();assert.equal(s.values.budget,5);assert.equal(s.hand.length,5);});
+test("card cost and discard",()=>{const s=make(),a=choose(s,"card");assert(a);const before=s.values.budget;E.applyAction(s,a);assert(s.values.budget>=0);assert.equal(s.discard.at(-1),a.id);assert(!s.hand.some(x=>x.uid===a.uid));assert.throws(()=>E.applyAction(s,a));assert(s.values.budget<=before+3);});
+test("report requirements and double submission",()=>{const s=make();assert(!E.getAvailableReports(s).some(r=>r.id==="r1c"));const a=choose(s,"report");E.applyAction(s,a);assert.throws(()=>E.applyAction(s,a));});
+test("keep limit, deterministic shuffle and budget",()=>{const s=make();assert.throws(()=>E.finishRound(s,s.hand.slice(0,3).map(x=>x.uid))); const selected=s.hand.slice(0,2).map(x=>x.uid);E.finishRound(s,selected);assert.equal(s.hand.length,5);assert.equal(s.values.budget,9);assert(selected.every(x=>s.hand.some(h=>h.uid===x)));assert.deepEqual(E.createGame(defaults,12).hand,make().hand);});
+test("snapshot config immutable",()=>{const copy=E.clone(defaults),s=E.createGame(copy,1);copy.resources.budget.initial=99;assert.equal(s.config.resources.budget.initial,5);assert.equal(E.createGame(copy,1).values.budget,99);});
+test("delayed effects and final settlement",()=>{const s=make();s.pending.push({due:2,changes:{transparency:2},text:"test"});E.applyDelayedEffects(s);assert.equal(s.values.transparency,12);E.finishRound(s,[]);E.applyDelayedEffects(s);assert.equal(s.values.transparency,14);s.pending.push({due:99,changes:{autonomy:2}});E.applyDelayedEffects(s,true);assert.equal(s.values.autonomy,14);});
+test("promotion only once",()=>{const s=make();E.finishRound(s,[]);s.values.performance=12;E.finishRound(s,[]);assert(s.promotion);const a=choose(s,"reward");E.applyAction(s,a);assert.throws(()=>E.applyAction(s,a));assert.equal(s.job,1);});
+test("validation and config JSON roundtrip",()=>{const c=E.clone(defaults);c.cards[0].cost=-1;assert(E.validateConfig(c).length);assert.deepEqual(JSON.parse(JSON.stringify(defaults)),defaults);});
+test("same seed and strategy reproducible",()=>{const a=E.simulateGame(defaults,"random",44),b=E.simulateGame(defaults,"random",44);assert.deepEqual(a,b);assert(a.completed);assert(a.values.budget>=0);});
+test("ending priority and static combinations",()=>{const s=make();s.values.performance=35;s.values.transparency=s.values.autonomy=20;assert.equal(E.evaluateEnding(s).id,"responsible");assert.equal(E.enumerateReports(defaults).length,729);});
+test("all strategies terminate legally",()=>{for(const route of ["institution","investigate","alternate","random"])for(let i=0;i<10;i++){const s=E.simulateGame(defaults,route,i);assert(s.completed);assert(s.values.budget>=0);assert.equal(s.history.length,6);}});
+

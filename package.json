@@ -1,0 +1,13 @@
+{
+  "name": "city-of-voices-games",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node build.mjs",
+    "preview": "vite preview"
+  },
+  "engines": {"node": ">=18"},
+  "devDependencies": {"vite": "^6.1.0"}
+}

@@ -1,0 +1,1726 @@
+{
+  "total": 4000,
+  "seed": 2026,
+  "results": [
+    {
+      "strategy": "institution",
+      "count": 1000,
+      "seed": 2026,
+      "passRate": 1,
+      "completionRate": 1,
+      "average": {
+        "budget": 20.572,
+        "performance": 34.268,
+        "transparency": 6.145,
+        "autonomy": 8.594
+      },
+      "endings": {
+        "model": 1000
+      },
+      "promotions": [
+        {
+          "name": "新闻编辑",
+          "rate": 1
+        },
+        {
+          "name": "部门主管",
+          "rate": 0.832
+        },
+        {
+          "name": "部门负责人",
+          "rate": 0.832
+        }
+      ],
+      "metrics": {
+        "late": 0.011,
+        "remedied": 0,
+        "basic": 0,
+        "unaffordable": 0.543
+      },
+      "perRound": [
+        {
+          "round": 1,
+          "budget": {
+            "average": 2.157,
+            "min": 0,
+            "max": 5,
+            "median": 2
+          },
+          "performance": {
+            "average": 5.392,
+            "min": 4,
+            "max": 6,
+            "median": 6
+          },
+          "transparency": {
+            "average": 12.696,
+            "min": 12,
+            "max": 13,
+            "median": 13
+          },
+          "autonomy": {
+            "average": 12.696,
+            "min": 12,
+            "max": 13,
+            "median": 13
+          }
+        },
+        {
+          "round": 2,
+          "budget": {
+            "average": 3.613,
+            "min": 0,
+            "max": 8,
+            "median": 4
+          },
+          "performance": {
+            "average": 10.202,
+            "min": 4,
+            "max": 12,
+            "median": 10
+          },
+          "transparency": {
+            "average": 13.134,
+            "min": 12,
+            "max": 14,
+            "median": 13
+          },
+          "autonomy": {
+            "average": 13.572,
+            "min": 12,
+            "max": 15,
+            "median": 13
+          }
+        },
+        {
+          "round": 3,
+          "budget": {
+            "average": 7.423,
+            "min": 2,
+            "max": 11,
+            "median": 7
+          },
+          "performance": {
+            "average": 16.268,
+            "min": 14,
+            "max": 18,
+            "median": 16
+          },
+          "transparency": {
+            "average": 11.145,
+            "min": 10,
+            "max": 12,
+            "median": 11
+          },
+          "autonomy": {
+            "average": 13.594,
+            "min": 12,
+            "max": 15,
+            "median": 13
+          }
+        },
+        {
+          "round": 4,
+          "budget": {
+            "average": 11.244,
+            "min": 5,
+            "max": 15,
+            "median": 11
+          },
+          "performance": {
+            "average": 22.268,
+            "min": 20,
+            "max": 24,
+            "median": 22
+          },
+          "transparency": {
+            "average": 10.145,
+            "min": 9,
+            "max": 11,
+            "median": 10
+          },
+          "autonomy": {
+            "average": 11.594,
+            "min": 10,
+            "max": 13,
+            "median": 11
+          }
+        },
+        {
+          "round": 5,
+          "budget": {
+            "average": 15.908,
+            "min": 10,
+            "max": 20,
+            "median": 16
+          },
+          "performance": {
+            "average": 28.268,
+            "min": 26,
+            "max": 30,
+            "median": 28
+          },
+          "transparency": {
+            "average": 8.145,
+            "min": 7,
+            "max": 9,
+            "median": 8
+          },
+          "autonomy": {
+            "average": 10.594,
+            "min": 9,
+            "max": 12,
+            "median": 10
+          }
+        },
+        {
+          "round": 6,
+          "budget": {
+            "average": 20.572,
+            "min": 15,
+            "max": 25,
+            "median": 21
+          },
+          "performance": {
+            "average": 34.268,
+            "min": 32,
+            "max": 36,
+            "median": 34
+          },
+          "transparency": {
+            "average": 6.145,
+            "min": 5,
+            "max": 7,
+            "median": 6
+          },
+          "autonomy": {
+            "average": 8.594,
+            "min": 7,
+            "max": 10,
+            "median": 8
+          }
+        }
+      ],
+      "cards": {
+        "verify": {
+          "drawn": 1432,
+          "used": 0,
+          "kept": 2246,
+          "blocked": 0,
+          "unaffordable": 41,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "intel": {
+          "drawn": 1557,
+          "used": 0,
+          "kept": 1428,
+          "blocked": 2623,
+          "unaffordable": 110,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "expert": {
+          "drawn": 1735,
+          "used": 449,
+          "kept": 189,
+          "blocked": 1413,
+          "unaffordable": 62,
+          "budgetChange": -802,
+          "events": {
+            "security": 449
+          },
+          "rate": 0.25878962536023054
+        },
+        "coop": {
+          "drawn": 1714,
+          "used": 459,
+          "kept": 218,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "recession": 177,
+            "security": 282
+          },
+          "rate": 0.2677946324387398
+        },
+        "policy": {
+          "drawn": 1692,
+          "used": 360,
+          "kept": 324,
+          "blocked": 1558,
+          "unaffordable": 69,
+          "budgetChange": -649,
+          "events": {
+            "security": 360
+          },
+          "rate": 0.2127659574468085
+        },
+        "review": {
+          "drawn": 1398,
+          "used": 0,
+          "kept": 2530,
+          "blocked": 0,
+          "unaffordable": 43,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "submit": {
+          "drawn": 1726,
+          "used": 469,
+          "kept": 192,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "security": 251,
+            "recession": 218
+          },
+          "rate": 0.27172653534183083
+        },
+        "correct": {
+          "drawn": 1547,
+          "used": 0,
+          "kept": 1513,
+          "blocked": 1309,
+          "unaffordable": 65,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "audit": {
+          "drawn": 1650,
+          "used": 235,
+          "kept": 644,
+          "blocked": 1897,
+          "unaffordable": 44,
+          "budgetChange": -437,
+          "events": {
+            "recession": 235
+          },
+          "rate": 0.14242424242424243
+        },
+        "research": {
+          "drawn": 1695,
+          "used": 461,
+          "kept": 297,
+          "blocked": 1439,
+          "unaffordable": 36,
+          "budgetChange": -891,
+          "events": {
+            "recession": 461
+          },
+          "rate": 0.271976401179941
+        },
+        "extend": {
+          "drawn": 1461,
+          "used": 0,
+          "kept": 2282,
+          "blocked": 3284,
+          "unaffordable": 71,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "interview": {
+          "drawn": 1750,
+          "used": 570,
+          "kept": 126,
+          "blocked": 1289,
+          "unaffordable": 2,
+          "budgetChange": -1088,
+          "events": {
+            "recession": 381,
+            "security": 189
+          },
+          "rate": 0.32571428571428573
+        },
+        "meeting": {
+          "drawn": 224,
+          "used": 0,
+          "kept": 0,
+          "blocked": 224,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "team": {
+          "drawn": 221,
+          "used": 0,
+          "kept": 0,
+          "blocked": 221,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "fund": {
+          "drawn": 209,
+          "used": 0,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        }
+      },
+      "performance": {
+        "32": 168,
+        "34": 530,
+        "36": 302
+      },
+      "promotion": {
+        "supervisor": 0.832,
+        "director": 0.832
+      }
+    },
+    {
+      "strategy": "investigate",
+      "count": 1000,
+      "seed": 2026,
+      "passRate": 0,
+      "completionRate": 1,
+      "average": {
+        "budget": 0.359,
+        "performance": 17.628,
+        "transparency": 19.512,
+        "autonomy": 18.248
+      },
+      "endings": {
+        "unrecognized": 960,
+        "unfinished": 40
+      },
+      "promotions": [
+        {
+          "name": "新闻编辑",
+          "rate": 1
+        },
+        {
+          "name": "部门主管",
+          "rate": 0.655
+        },
+        {
+          "name": "部门负责人",
+          "rate": 0
+        }
+      ],
+      "metrics": {
+        "late": 2.061,
+        "remedied": 0,
+        "basic": 4.022,
+        "unaffordable": 14.194
+      },
+      "perRound": [
+        {
+          "round": 1,
+          "budget": {
+            "average": 0.334,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 4.71,
+            "min": 0,
+            "max": 6,
+            "median": 6
+          },
+          "transparency": {
+            "average": 13.269,
+            "min": 12,
+            "max": 14,
+            "median": 13
+          },
+          "autonomy": {
+            "average": 12.785,
+            "min": 12,
+            "max": 13,
+            "median": 13
+          }
+        },
+        {
+          "round": 2,
+          "budget": {
+            "average": 0.469,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 8.67,
+            "min": 0,
+            "max": 12,
+            "median": 10
+          },
+          "transparency": {
+            "average": 14.228,
+            "min": 12,
+            "max": 16,
+            "median": 14
+          },
+          "autonomy": {
+            "average": 13.87,
+            "min": 12,
+            "max": 15,
+            "median": 13
+          }
+        },
+        {
+          "round": 3,
+          "budget": {
+            "average": 0.38,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 11.549,
+            "min": 0,
+            "max": 15,
+            "median": 13
+          },
+          "transparency": {
+            "average": 15.298,
+            "min": 12,
+            "max": 18,
+            "median": 15
+          },
+          "autonomy": {
+            "average": 15.001,
+            "min": 12,
+            "max": 16,
+            "median": 15
+          }
+        },
+        {
+          "round": 4,
+          "budget": {
+            "average": 0.374,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 13.577,
+            "min": 0,
+            "max": 18,
+            "median": 16
+          },
+          "transparency": {
+            "average": 16.643,
+            "min": 12,
+            "max": 20,
+            "median": 17
+          },
+          "autonomy": {
+            "average": 16.22,
+            "min": 12,
+            "max": 18,
+            "median": 16
+          }
+        },
+        {
+          "round": 5,
+          "budget": {
+            "average": 0.333,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 15.767,
+            "min": 0,
+            "max": 21,
+            "median": 17
+          },
+          "transparency": {
+            "average": 18.061,
+            "min": 12,
+            "max": 22,
+            "median": 18
+          },
+          "autonomy": {
+            "average": 16.978,
+            "min": 12,
+            "max": 19,
+            "median": 17
+          }
+        },
+        {
+          "round": 6,
+          "budget": {
+            "average": 0.359,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 17.628,
+            "min": 0,
+            "max": 24,
+            "median": 19
+          },
+          "transparency": {
+            "average": 19.512,
+            "min": 13,
+            "max": 24,
+            "median": 20
+          },
+          "autonomy": {
+            "average": 18.248,
+            "min": 13,
+            "max": 21,
+            "median": 18
+          }
+        }
+      ],
+      "cards": {
+        "verify": {
+          "drawn": 1392,
+          "used": 0,
+          "kept": 2737,
+          "blocked": 0,
+          "unaffordable": 2442,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "intel": {
+          "drawn": 1479,
+          "used": 556,
+          "kept": 786,
+          "blocked": 211,
+          "unaffordable": 1497,
+          "budgetChange": -971,
+          "events": {
+            "war": 556
+          },
+          "rate": 0.37592968221771467
+        },
+        "expert": {
+          "drawn": 1743,
+          "used": 1314,
+          "kept": 222,
+          "blocked": 69,
+          "unaffordable": 581,
+          "budgetChange": -2302,
+          "events": {
+            "health": 212,
+            "security": 512,
+            "platform": 260,
+            "war": 330
+          },
+          "rate": 0.7538726333907056
+        },
+        "coop": {
+          "drawn": 1750,
+          "used": 1673,
+          "kept": 55,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "recession": 361,
+            "health": 158,
+            "security": 369,
+            "war": 252,
+            "platform": 213,
+            "funding": 320
+          },
+          "rate": 0.956
+        },
+        "policy": {
+          "drawn": 1751,
+          "used": 1393,
+          "kept": 219,
+          "blocked": 80,
+          "unaffordable": 497,
+          "budgetChange": -2467,
+          "events": {
+            "war": 257,
+            "security": 555,
+            "health": 275,
+            "funding": 306
+          },
+          "rate": 0.7955454026270703
+        },
+        "review": {
+          "drawn": 1357,
+          "used": 0,
+          "kept": 3003,
+          "blocked": 0,
+          "unaffordable": 2657,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "submit": {
+          "drawn": 1778,
+          "used": 1687,
+          "kept": 47,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "security": 305,
+            "recession": 482,
+            "war": 266,
+            "platform": 227,
+            "health": 113,
+            "funding": 294
+          },
+          "rate": 0.9488188976377953
+        },
+        "correct": {
+          "drawn": 1531,
+          "used": 0,
+          "kept": 1909,
+          "blocked": 921,
+          "unaffordable": 2139,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "audit": {
+          "drawn": 1768,
+          "used": 1083,
+          "kept": 147,
+          "blocked": 105,
+          "unaffordable": 719,
+          "budgetChange": -1919,
+          "events": {
+            "funding": 393,
+            "platform": 372,
+            "recession": 318
+          },
+          "rate": 0.6125565610859729
+        },
+        "research": {
+          "drawn": 1772,
+          "used": 1282,
+          "kept": 89,
+          "blocked": 78,
+          "unaffordable": 494,
+          "budgetChange": -2332,
+          "events": {
+            "funding": 352,
+            "recession": 562,
+            "platform": 368
+          },
+          "rate": 0.7234762979683973
+        },
+        "extend": {
+          "drawn": 1427,
+          "used": 0,
+          "kept": 2627,
+          "blocked": 1015,
+          "unaffordable": 2481,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "interview": {
+          "drawn": 1766,
+          "used": 1112,
+          "kept": 106,
+          "blocked": 80,
+          "unaffordable": 680,
+          "budgetChange": -2063,
+          "events": {
+            "health": 335,
+            "recession": 573,
+            "security": 204
+          },
+          "rate": 0.6296715741789355
+        },
+        "fund": {
+          "drawn": 167,
+          "used": 164,
+          "kept": 1,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 492,
+          "events": {
+            "platform": 52,
+            "war": 37,
+            "health": 52,
+            "funding": 23
+          },
+          "rate": 0.9820359281437125
+        },
+        "meeting": {
+          "drawn": 180,
+          "used": 0,
+          "kept": 19,
+          "blocked": 108,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "team": {
+          "drawn": 170,
+          "used": 164,
+          "kept": 1,
+          "blocked": 0,
+          "unaffordable": 7,
+          "budgetChange": -122,
+          "events": {
+            "war": 43,
+            "platform": 70,
+            "health": 43,
+            "funding": 8
+          },
+          "rate": 0.9647058823529412
+        }
+      },
+      "performance": {
+        "0": 8,
+        "2": 8,
+        "4": 2,
+        "5": 11,
+        "6": 1,
+        "7": 21,
+        "8": 24,
+        "9": 6,
+        "10": 48,
+        "11": 5,
+        "12": 47,
+        "13": 44,
+        "14": 16,
+        "15": 98,
+        "16": 3,
+        "17": 109,
+        "18": 19,
+        "19": 74,
+        "20": 98,
+        "22": 208,
+        "24": 150
+      },
+      "promotion": {
+        "supervisor": 0.655,
+        "director": 0
+      }
+    },
+    {
+      "strategy": "alternate",
+      "count": 1000,
+      "seed": 2026,
+      "passRate": 0.015,
+      "completionRate": 1,
+      "average": {
+        "budget": 5.307,
+        "performance": 29.158,
+        "transparency": 13.267,
+        "autonomy": 11.499
+      },
+      "endings": {
+        "unfinished": 985,
+        "model": 15
+      },
+      "promotions": [
+        {
+          "name": "新闻编辑",
+          "rate": 1
+        },
+        {
+          "name": "部门主管",
+          "rate": 0.938
+        },
+        {
+          "name": "部门负责人",
+          "rate": 0.094
+        }
+      ],
+      "metrics": {
+        "late": 0.593,
+        "remedied": 0,
+        "basic": 3.876,
+        "unaffordable": 7.09
+      },
+      "perRound": [
+        {
+          "round": 1,
+          "budget": {
+            "average": 0.334,
+            "min": 0,
+            "max": 2,
+            "median": 0
+          },
+          "performance": {
+            "average": 4.71,
+            "min": 0,
+            "max": 6,
+            "median": 6
+          },
+          "transparency": {
+            "average": 13.269,
+            "min": 12,
+            "max": 14,
+            "median": 13
+          },
+          "autonomy": {
+            "average": 12.785,
+            "min": 12,
+            "max": 13,
+            "median": 13
+          }
+        },
+        {
+          "round": 2,
+          "budget": {
+            "average": 1.638,
+            "min": 0,
+            "max": 5,
+            "median": 1
+          },
+          "performance": {
+            "average": 10.47,
+            "min": 4,
+            "max": 12,
+            "median": 10
+          },
+          "transparency": {
+            "average": 13.905,
+            "min": 13,
+            "max": 15,
+            "median": 14
+          },
+          "autonomy": {
+            "average": 13.842,
+            "min": 13,
+            "max": 15,
+            "median": 13
+          }
+        },
+        {
+          "round": 3,
+          "budget": {
+            "average": 0.565,
+            "min": 0,
+            "max": 3,
+            "median": 0
+          },
+          "performance": {
+            "average": 12.531,
+            "min": 2,
+            "max": 15,
+            "median": 13
+          },
+          "transparency": {
+            "average": 15.103,
+            "min": 13,
+            "max": 17,
+            "median": 15
+          },
+          "autonomy": {
+            "average": 14.683,
+            "min": 13,
+            "max": 16,
+            "median": 14
+          }
+        },
+        {
+          "round": 4,
+          "budget": {
+            "average": 4.252,
+            "min": 1,
+            "max": 7,
+            "median": 4
+          },
+          "performance": {
+            "average": 20.037,
+            "min": 13,
+            "max": 22,
+            "median": 20
+          },
+          "transparency": {
+            "average": 13.661,
+            "min": 10,
+            "max": 16,
+            "median": 14
+          },
+          "autonomy": {
+            "average": 12.723,
+            "min": 11,
+            "max": 14,
+            "median": 12
+          }
+        },
+        {
+          "round": 5,
+          "budget": {
+            "average": 1.36,
+            "min": 0,
+            "max": 6,
+            "median": 1
+          },
+          "performance": {
+            "average": 22.648,
+            "min": 17,
+            "max": 25,
+            "median": 23
+          },
+          "transparency": {
+            "average": 15.437,
+            "min": 10,
+            "max": 18,
+            "median": 16
+          },
+          "autonomy": {
+            "average": 13.584,
+            "min": 11,
+            "max": 15,
+            "median": 13
+          }
+        },
+        {
+          "round": 6,
+          "budget": {
+            "average": 5.307,
+            "min": 2,
+            "max": 10,
+            "median": 5
+          },
+          "performance": {
+            "average": 29.158,
+            "min": 28,
+            "max": 32,
+            "median": 29
+          },
+          "transparency": {
+            "average": 13.267,
+            "min": 6,
+            "max": 16,
+            "median": 14
+          },
+          "autonomy": {
+            "average": 11.499,
+            "min": 8,
+            "max": 13,
+            "median": 11
+          }
+        }
+      ],
+      "cards": {
+        "verify": {
+          "drawn": 1381,
+          "used": 0,
+          "kept": 2449,
+          "blocked": 0,
+          "unaffordable": 964,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "intel": {
+          "drawn": 1480,
+          "used": 0,
+          "kept": 1680,
+          "blocked": 1581,
+          "unaffordable": 1270,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "expert": {
+          "drawn": 1718,
+          "used": 738,
+          "kept": 243,
+          "blocked": 658,
+          "unaffordable": 563,
+          "budgetChange": -1311,
+          "events": {
+            "security": 474,
+            "platform": 264
+          },
+          "rate": 0.42956926658905703
+        },
+        "coop": {
+          "drawn": 1730,
+          "used": 1078,
+          "kept": 61,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "recession": 260,
+            "funding": 302,
+            "security": 242,
+            "platform": 274
+          },
+          "rate": 0.623121387283237
+        },
+        "policy": {
+          "drawn": 1739,
+          "used": 680,
+          "kept": 238,
+          "blocked": 724,
+          "unaffordable": 572,
+          "budgetChange": -1209,
+          "events": {
+            "security": 375,
+            "funding": 305
+          },
+          "rate": 0.39102932719954
+        },
+        "review": {
+          "drawn": 1359,
+          "used": 0,
+          "kept": 2753,
+          "blocked": 0,
+          "unaffordable": 1068,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "submit": {
+          "drawn": 1767,
+          "used": 1124,
+          "kept": 53,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "security": 212,
+            "recession": 340,
+            "platform": 308,
+            "funding": 264
+          },
+          "rate": 0.6361063950198076
+        },
+        "correct": {
+          "drawn": 1498,
+          "used": 0,
+          "kept": 1711,
+          "blocked": 1235,
+          "unaffordable": 871,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "audit": {
+          "drawn": 1731,
+          "used": 916,
+          "kept": 86,
+          "blocked": 731,
+          "unaffordable": 170,
+          "budgetChange": -1623,
+          "events": {
+            "funding": 341,
+            "platform": 257,
+            "recession": 318
+          },
+          "rate": 0.5291738879260544
+        },
+        "research": {
+          "drawn": 1743,
+          "used": 1011,
+          "kept": 50,
+          "blocked": 654,
+          "unaffordable": 128,
+          "budgetChange": -1862,
+          "events": {
+            "funding": 253,
+            "recession": 489,
+            "platform": 269
+          },
+          "rate": 0.5800344234079173
+        },
+        "extend": {
+          "drawn": 1417,
+          "used": 0,
+          "kept": 2470,
+          "blocked": 2374,
+          "unaffordable": 1075,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "interview": {
+          "drawn": 1717,
+          "used": 675,
+          "kept": 171,
+          "blocked": 767,
+          "unaffordable": 409,
+          "budgetChange": -1272,
+          "events": {
+            "recession": 537,
+            "security": 138
+          },
+          "rate": 0.3931275480489225
+        },
+        "fund": {
+          "drawn": 240,
+          "used": 70,
+          "kept": 1,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 210,
+          "events": {
+            "platform": 70
+          },
+          "rate": 0.2916666666666667
+        },
+        "meeting": {
+          "drawn": 258,
+          "used": 0,
+          "kept": 4,
+          "blocked": 240,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        },
+        "team": {
+          "drawn": 252,
+          "used": 94,
+          "kept": 0,
+          "blocked": 158,
+          "unaffordable": 0,
+          "budgetChange": -62,
+          "events": {
+            "platform": 94
+          },
+          "rate": 0.373015873015873
+        }
+      },
+      "performance": {
+        "28": 414,
+        "29": 143,
+        "30": 329,
+        "31": 99,
+        "32": 15
+      },
+      "promotion": {
+        "supervisor": 0.938,
+        "director": 0.094
+      }
+    },
+    {
+      "strategy": "random",
+      "count": 1000,
+      "seed": 2026,
+      "passRate": 0.014,
+      "completionRate": 1,
+      "average": {
+        "budget": 2.988,
+        "performance": 19.519,
+        "transparency": 12.118,
+        "autonomy": 13.075
+      },
+      "endings": {
+        "unfinished": 966,
+        "model": 14,
+        "unrecognized": 20
+      },
+      "promotions": [
+        {
+          "name": "新闻编辑",
+          "rate": 1
+        },
+        {
+          "name": "部门主管",
+          "rate": 0.192
+        },
+        {
+          "name": "部门负责人",
+          "rate": 0.024
+        }
+      ],
+      "metrics": {
+        "late": 2.595,
+        "remedied": 0.636,
+        "basic": 3.909,
+        "unaffordable": 7.722
+      },
+      "perRound": [
+        {
+          "round": 1,
+          "budget": {
+            "average": 1.859,
+            "min": 0,
+            "max": 5,
+            "median": 1
+          },
+          "performance": {
+            "average": 2.172,
+            "min": 0,
+            "max": 6,
+            "median": 0
+          },
+          "transparency": {
+            "average": 12.116,
+            "min": 12,
+            "max": 14,
+            "median": 12
+          },
+          "autonomy": {
+            "average": 12.11,
+            "min": 12,
+            "max": 13,
+            "median": 12
+          }
+        },
+        {
+          "round": 2,
+          "budget": {
+            "average": 2.121,
+            "min": 0,
+            "max": 9,
+            "median": 1
+          },
+          "performance": {
+            "average": 5.004,
+            "min": 0,
+            "max": 12,
+            "median": 4
+          },
+          "transparency": {
+            "average": 12.405,
+            "min": 12,
+            "max": 15,
+            "median": 12
+          },
+          "autonomy": {
+            "average": 12.44,
+            "min": 12,
+            "max": 15,
+            "median": 12
+          }
+        },
+        {
+          "round": 3,
+          "budget": {
+            "average": 2.448,
+            "min": 0,
+            "max": 13,
+            "median": 2
+          },
+          "performance": {
+            "average": 8.619,
+            "min": 0,
+            "max": 18,
+            "median": 9
+          },
+          "transparency": {
+            "average": 12.056,
+            "min": 10,
+            "max": 16,
+            "median": 12
+          },
+          "autonomy": {
+            "average": 12.958,
+            "min": 12,
+            "max": 16,
+            "median": 13
+          }
+        },
+        {
+          "round": 4,
+          "budget": {
+            "average": 2.75,
+            "min": 0,
+            "max": 14,
+            "median": 2
+          },
+          "performance": {
+            "average": 12.318,
+            "min": 0,
+            "max": 24,
+            "median": 13
+          },
+          "transparency": {
+            "average": 12.185,
+            "min": 9,
+            "max": 17,
+            "median": 12
+          },
+          "autonomy": {
+            "average": 13.113,
+            "min": 10,
+            "max": 18,
+            "median": 13
+          }
+        },
+        {
+          "round": 5,
+          "budget": {
+            "average": 2.893,
+            "min": 0,
+            "max": 16,
+            "median": 2
+          },
+          "performance": {
+            "average": 15.875,
+            "min": 0,
+            "max": 30,
+            "median": 16
+          },
+          "transparency": {
+            "average": 12.186,
+            "min": 7,
+            "max": 18,
+            "median": 12
+          },
+          "autonomy": {
+            "average": 13.137,
+            "min": 9,
+            "max": 18,
+            "median": 13
+          }
+        },
+        {
+          "round": 6,
+          "budget": {
+            "average": 2.988,
+            "min": 0,
+            "max": 18,
+            "median": 2
+          },
+          "performance": {
+            "average": 19.519,
+            "min": 0,
+            "max": 36,
+            "median": 21
+          },
+          "transparency": {
+            "average": 12.118,
+            "min": 5,
+            "max": 18,
+            "median": 12
+          },
+          "autonomy": {
+            "average": 13.075,
+            "min": 7,
+            "max": 19,
+            "median": 13
+          }
+        }
+      ],
+      "cards": {
+        "verify": {
+          "drawn": 2478,
+          "used": 1148,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 440,
+          "budgetChange": -1148,
+          "events": {
+            "recession": 267,
+            "funding": 208,
+            "platform": 174,
+            "security": 208,
+            "war": 164,
+            "health": 127
+          },
+          "rate": 0.4632768361581921
+        },
+        "intel": {
+          "drawn": 2474,
+          "used": 96,
+          "kept": 0,
+          "blocked": 1225,
+          "unaffordable": 1041,
+          "budgetChange": -153,
+          "events": {
+            "war": 96
+          },
+          "rate": 0.038803556992724336
+        },
+        "expert": {
+          "drawn": 2450,
+          "used": 379,
+          "kept": 0,
+          "blocked": 845,
+          "unaffordable": 872,
+          "budgetChange": -600,
+          "events": {
+            "security": 147,
+            "war": 94,
+            "platform": 76,
+            "health": 62
+          },
+          "rate": 0.1546938775510204
+        },
+        "coop": {
+          "drawn": 2446,
+          "used": 1338,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "recession": 251,
+            "security": 346,
+            "war": 184,
+            "platform": 180,
+            "funding": 203,
+            "health": 174
+          },
+          "rate": 0.5470155355682748
+        },
+        "policy": {
+          "drawn": 2490,
+          "used": 402,
+          "kept": 0,
+          "blocked": 865,
+          "unaffordable": 877,
+          "budgetChange": -638,
+          "events": {
+            "security": 129,
+            "health": 74,
+            "war": 106,
+            "funding": 93
+          },
+          "rate": 0.1614457831325301
+        },
+        "review": {
+          "drawn": 2495,
+          "used": 1128,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 473,
+          "budgetChange": -1128,
+          "events": {
+            "platform": 172,
+            "security": 198,
+            "funding": 177,
+            "health": 137,
+            "recession": 273,
+            "war": 171
+          },
+          "rate": 0.4521042084168337
+        },
+        "submit": {
+          "drawn": 2463,
+          "used": 1346,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "recession": 314,
+            "health": 140,
+            "platform": 178,
+            "security": 285,
+            "funding": 228,
+            "war": 201
+          },
+          "rate": 0.5464880227365002
+        },
+        "correct": {
+          "drawn": 2462,
+          "used": 166,
+          "kept": 0,
+          "blocked": 1345,
+          "unaffordable": 797,
+          "budgetChange": -166,
+          "events": {
+            "war": 56,
+            "funding": 85,
+            "platform": 25
+          },
+          "rate": 0.06742485783915515
+        },
+        "audit": {
+          "drawn": 2480,
+          "used": 323,
+          "kept": 0,
+          "blocked": 932,
+          "unaffordable": 927,
+          "budgetChange": -544,
+          "events": {
+            "recession": 117,
+            "platform": 89,
+            "funding": 117
+          },
+          "rate": 0.13024193548387097
+        },
+        "research": {
+          "drawn": 2490,
+          "used": 334,
+          "kept": 0,
+          "blocked": 927,
+          "unaffordable": 898,
+          "budgetChange": -560,
+          "events": {
+            "platform": 94,
+            "recession": 148,
+            "funding": 92
+          },
+          "rate": 0.13413654618473897
+        },
+        "extend": {
+          "drawn": 2464,
+          "used": 766,
+          "kept": 0,
+          "blocked": 622,
+          "unaffordable": 463,
+          "budgetChange": -766,
+          "events": {
+            "platform": 93,
+            "security": 163,
+            "health": 81,
+            "recession": 207,
+            "war": 129,
+            "funding": 93
+          },
+          "rate": 0.31087662337662336
+        },
+        "interview": {
+          "drawn": 2514,
+          "used": 324,
+          "kept": 0,
+          "blocked": 930,
+          "unaffordable": 928,
+          "budgetChange": -565,
+          "events": {
+            "security": 100,
+            "recession": 161,
+            "health": 63
+          },
+          "rate": 0.1288782816229117
+        },
+        "meeting": {
+          "drawn": 97,
+          "used": 32,
+          "kept": 0,
+          "blocked": 43,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "war": 9,
+            "platform": 13,
+            "health": 4,
+            "funding": 6
+          },
+          "rate": 0.32989690721649484
+        },
+        "protect": {
+          "drawn": 5,
+          "used": 4,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "health": 1,
+            "platform": 3
+          },
+          "rate": 0.8
+        },
+        "fund": {
+          "drawn": 92,
+          "used": 35,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 105,
+          "events": {
+            "health": 7,
+            "funding": 11,
+            "platform": 7,
+            "war": 10
+          },
+          "rate": 0.3804347826086957
+        },
+        "dispatch": {
+          "drawn": 7,
+          "used": 2,
+          "kept": 0,
+          "blocked": 0,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {
+            "platform": 2
+          },
+          "rate": 0.2857142857142857
+        },
+        "team": {
+          "drawn": 91,
+          "used": 43,
+          "kept": 0,
+          "blocked": 26,
+          "unaffordable": 6,
+          "budgetChange": -27,
+          "events": {
+            "funding": 8,
+            "platform": 13,
+            "health": 9,
+            "war": 13
+          },
+          "rate": 0.4725274725274725
+        },
+        "internal": {
+          "drawn": 2,
+          "used": 0,
+          "kept": 0,
+          "blocked": 1,
+          "unaffordable": 0,
+          "budgetChange": 0,
+          "events": {},
+          "rate": 0
+        }
+      },
+      "performance": {
+        "0": 3,
+        "1": 2,
+        "2": 3,
+        "3": 6,
+        "4": 6,
+        "5": 7,
+        "6": 7,
+        "7": 12,
+        "8": 18,
+        "9": 14,
+        "10": 24,
+        "11": 26,
+        "12": 17,
+        "13": 34,
+        "14": 38,
+        "15": 35,
+        "16": 66,
+        "17": 36,
+        "18": 49,
+        "19": 52,
+        "20": 42,
+        "21": 95,
+        "22": 49,
+        "23": 66,
+        "24": 65,
+        "25": 42,
+        "26": 57,
+        "27": 31,
+        "28": 28,
+        "29": 27,
+        "30": 12,
+        "31": 17,
+        "32": 10,
+        "33": 1,
+        "34": 2,
+        "36": 1
+      },
+      "promotion": {
+        "supervisor": 0.192,
+        "director": 0.024
+      }
+    }
+  ],
+  "static": {
+    "count": 729,
+    "min": 20,
+    "max": 36,
+    "endings": [
+      "model",
+      "unfinished",
+      "unrecognized"
+    ]
+  }
+}

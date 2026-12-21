@@ -1,0 +1,1 @@
+import {simulateBatch} from "./engine.js";self.onmessage=e=>{try{const {config,strategy,count,seed}=e.data;self.postMessage(simulateBatch(config,strategy,count,seed));}catch(error){self.postMessage({error:error.message});}};

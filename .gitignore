@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vite/
+.netlify/
+.figma-console-local/
+*.private
+.env
+.env.*
+!.env.example
+*.log
+*.url
+.DS_Store
+Thumbs.db
