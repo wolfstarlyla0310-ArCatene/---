@@ -24,7 +24,7 @@ function top(title,subtitle='国家战略工作档案'){
 }
 function showMenu(){
   page='menu';modal=null;message='';selected=null;root.className='';
-  CityMenu.render(root,{title:'众声之城',genre:['A STRATEGY','TURN-BASED','GAME'],reduceMotion:!preferences.motion,actions:{start:()=>{page='prologue';render();},chapters:()=>{page='chapters';render();},catalog:()=>{page='catalog';filter='all';render();},settings:()=>{page='settings';render();}},footer:[{label:'玩法说明',action:()=>{page='rulesPage';render();}},{label:'项目介绍',action:()=>{page='about';render();}}]});
+  CityMenu.render(root,{title:'众声之城',genre:['A STRATEGY','TURN-BASED','GAME'],reduceMotion:!preferences.motion,actions:{start:()=>{page='prologue';render();},chapters:()=>{page='chapters';render();},catalog:()=>{page='catalog';filter='all';render();},settings:()=>{page='settings';render();}},footer:[{label:'众声之城 V4.2',action:()=>location.href='slg-v2.html'},{label:'玩法说明',action:()=>{page='rulesPage';render();}},{label:'项目介绍',action:()=>{page='about';render();}}]});
 }
 
 function prologue(){

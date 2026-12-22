@@ -1,24 +1,93 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../slg-v2/engine.mjs';
-import {cardById as C} from '../slg-v2/config.mjs';
+import {cards,C,tutorial,deckIds} from '../slg-v2/config.mjs';
+import {aiStep,chooseAI,evaluate} from '../slg-v2/ai.mjs';
+import {roundStories,report} from '../slg-v2/narrative.mjs';
 const P='player',O='opponent';
-function game(seed=1){const s=E.createGame(seed);E.startMatch(s);return s;}
-function give(s,side,id){const p=s.sides[side];if(p.hand.includes(id))return;const pile=[p.drawPile,p.discard].find(x=>x.includes(id));if(pile)pile.splice(pile.indexOf(id),1);else{assert.ok(!p.owned.includes(id));p.owned.push(id);}p.hand.push(id);}
-function lvl(s,side,r,n){const region=s.sides[side].regions[r];region.level=n;while(region.slots.length<(n===3?2:1))region.slots.push(null);}
-function play(s,side,id,r,index=0,target=null){give(s,side,id);E.deploy(s,side,id,r,index,target);}
-function next(s){E.continueResult(s);while(s.phase==='story')E.continueStory(s);if(s.phase==='brief')E.startMatch(s);}
-test('TC01–03: initialization, affinity and single action ownership',()=>{const s=game();for(const side of [P,O]){assert.equal(s.sides[side].budget,16);assert.equal(s.sides[side].hand.length,7);assert.equal(s.sides[side].score,0);}play(s,P,'G01','government');assert.equal(s.sides[P].score,5);assert.equal(s.sides[P].budget,14);assert.equal(s.currentSide,O);const before=JSON.stringify(s);assert.throws(()=>E.deploy(s,P,'G01','government'));assert.equal(JSON.stringify(s),before);E.assertState(s);});
-test('TC04–05: upgrade is one main action and LV2 has 1 project slot',()=>{const s=game();E.upgrade(s,P,'government');assert.equal(s.sides[P].budget,12);assert.equal(s.sides[P].regions.government.slots.length,1);assert.equal(s.currentSide,P);assert.throws(()=>E.deploy(s,P,s.sides[P].hand[0],'government'));E.chooseReward(s,P,'G22');assert.equal(s.currentSide,O);assert.ok(s.sides[P].hand.includes('G22'));E.pass(s,O);assert.match(E.upgradeReason(s,P,'government'),/已升级/);E.pass(s,P);next(s);E.pass(s,O);E.upgrade(s,P,'government');assert.equal(s.sides[P].regions.government.slots.length,2);E.chooseReward(s,P,'G31');E.assertState(s);});
-test('TC06–09: project slot distinct, opponent cannot advance project, instant and upgrade progress',()=>{const s=game();play(s,P,'M03','media');play(s,O,'G01','government');assert.equal(s.sides[P].regions.media.slots[0].progress,0);give(s,P,'M04');assert.throws(()=>E.deploy(s,P,'M04','media'));assert.throws(()=>E.deploy(s,P,'M04','government'));play(s,P,'M01','media');assert.equal(s.sides[P].regions.media.slots[0].progress,1);E.pass(s,O);E.upgrade(s,P,'government');E.chooseReward(s,P,'G21');assert.equal(s.sides[P].regions.media.slots[0],null);assert.equal(s.sides[P].score,8);});
-test('TC10/14/18/24: stop, inherit project & hand, opposite first and immediate goal rewards',()=>{const s=game();play(s,P,'G03','government');E.pass(s,O);play(s,P,'M01','media');assert.equal(s.sides[P].regions.government.slots[0].progress,1);const oldBudget=s.sides[P].budget,hand=s.sides[P].hand.length;E.pass(s,P);assert.equal(s.phase,'result');next(s);assert.equal(s.match,2);assert.equal(s.currentSide,O);assert.equal(s.sides[P].budget,oldBudget+16);assert.equal(s.sides[P].hand.length,hand+4);assert.equal(s.sides[P].score,0);E.pass(s,O);play(s,P,'C03','media');assert.equal(s.sides[P].regions.government.slots[0],null);assert.equal(s.log.find(a=>a.match===2&&a.cardId==='G03'&&a.type==='complete').score,8);const rewards=s.log.filter(a=>a.match===2&&a.side===P&&a.type==='task');assert.deepEqual(rewards.map(a=>a.score),[2,1]);assert.equal(s.sides[P].score,12);});
-test('TC11: free cancellation no refund, no same match recycling',()=>{const s=game();play(s,P,'G03','government');E.pass(s,O);const budget=s.sides[P].budget,seq=s.actionSeq;E.cancelProject(s,P,'government',0);assert.equal(s.sides[P].budget,budget);assert.equal(s.actionSeq,seq);assert.equal(s.currentSide,P);assert.ok(s.sides[P].used.includes('G03'));E.draw(s,P,30);assert.ok(!s.sides[P].hand.includes('G03'));});
-test('TC12/13: maximum one-use discount, only historical discard reshuffles',()=>{const s=game();lvl(s,P,'government',2);play(s,P,'G23','government');E.pass(s,O);play(s,P,'C02','media');give(s,P,'G03');assert.equal(E.actualCost(s,P,'G03'),1);const old=s.sides[P].budget;assert.throws(()=>E.deploy(s,P,'G03','media'));assert.equal(s.sides[P].discounts.length,2);E.deploy(s,P,'G03','government');assert.equal(s.sides[P].budget,old-1);assert.equal(s.sides[P].discounts.length,0);E.draw(s,P,30);assert.ok(!s.sides[P].hand.includes('G23'));assert.ok(!s.sides[P].hand.includes('C02'));assert.ok(!s.sides[P].hand.includes('G03'));E.assertState(s);});
-test('TC15/28: completed G31 is consumed and cooperative point counts after opponent passes',()=>{const s=game();lvl(s,P,'government',3);play(s,P,'G31','government');E.pass(s,O);play(s,P,'M01','media');play(s,P,'C03','media');assert.ok(s.sides[P].spent.includes('G31'));assert.equal(s.sides[O].score,1);assert.ok(s.log.some(a=>a.type==='cooperation'&&a.side===O));});
-test('TC16: P33 targeted extra progress runs after natural progress and consumes once',()=>{const s=game();lvl(s,P,'platform',3);play(s,P,'P33','platform',0);E.pass(s,O);play(s,P,'P02','platform',1);play(s,P,'C01','government');assert.ok(s.sides[P].spent.includes('P33'));const t=game();lvl(t,P,'platform',3);play(t,P,'P02','platform',0);E.pass(t,O);const target=t.sides[P].regions.platform.slots[0].uid;play(t,P,'P33','platform',1,target);play(t,P,'C03','media');play(t,P,'G02','government');assert.equal(t.sides[P].regions.platform.slots[0],null);assert.equal(t.log.filter(a=>a.type==='complete'&&a.cardId==='P02').length,1);assert.ok(t.sides[P].spent.includes('P33'));});
-test('TC17–19: pass is irreversible, finish only when both passed',()=>{const s=game();play(s,P,'G01','government');play(s,O,'M01','media');E.pass(s,P);assert.equal(s.phase,'action');assert.throws(()=>E.upgrade(s,P,'media'));play(s,O,'G02','government');assert.equal(s.currentSide,O);play(s,O,'M02','media');E.pass(s,O);assert.equal(s.phase,'result');assert.equal(s.history.length,1);assert.equal(s.history[0].opponentPoints,2);assert.equal(s.sides[P].budget,14);});
-test('TC20–22: contested score is reviewed, confirmed on pass, immediate if opposing side passed',()=>{const s=game();lvl(s,P,'government',2);play(s,P,'G22','government');assert.equal(s.sides[P].score,5);assert.equal(s.pendingReview.length,1);play(s,O,'P03','platform');assert.equal(s.sides[P].score,5);assert.equal(s.pendingReview.length,0);assert.equal(s.sides[O].score,2);const t=game();lvl(t,P,'government',2);play(t,P,'G22','government');E.pass(t,O);assert.equal(t.sides[P].score,7);const u=game();lvl(u,P,'government',2);play(u,P,'G02','government');E.pass(u,O);play(u,P,'G22','government');assert.equal(u.pendingReview.length,0);assert.equal(u.sides[P].score,10);});
-test('TC23: cross-match affinity is checked once on first positive project yield',()=>{const s=game();play(s,P,'P02','platform');E.pass(s,O);play(s,P,'C01','government');assert.equal(s.sides[P].score,2);assert.ok(s.sides[P].regions.platform.slots[0].affinityChecked);E.pass(s,P);next(s);E.pass(s,O);play(s,P,'G02','government');assert.equal(s.sides[P].score,4);assert.equal(s.log.filter(a=>a.cardId==='P02'&&a.affinity>0).length,0);});
-test('TC19: no legal action auto-stops both sides and settles exactly once',()=>{const s=E.createGame(2);s.sides[P].budget=0;s.sides[O].budget=0;E.startMatch(s);assert.equal(s.phase,'result');assert.equal(s.history.length,1);assert.equal(s.log.filter(a=>a.type==='pass'&&a.forced).length,2);assert.equal(s.sides[P].winPoints,1);assert.equal(s.sides[O].winPoints,1);assert.throws(()=>E.pass(s,P));});
-test('TC16: isolated pending-advance branch completes once when a longer target is still present',()=>{const s=game();lvl(s,P,'platform',3);play(s,P,'P02','platform',0);E.pass(s,O);const project=s.sides[P].regions.platform.slots[0];project.duration=4;play(s,P,'P33','platform',1,project.uid);play(s,P,'C03','media');play(s,P,'G02','government');assert.equal(s.sides[P].regions.platform.slots[0],null);assert.equal(s.log.filter(a=>a.cardId==='P02'&&a.extra&&a.type==='complete').length,1);});
-test('TC25–27/29–32: complete games, strict winner based on victory points, persisted state and attribution',()=>{for(let seed=1;seed<=100;seed++){let s=E.createGame(seed),count=0;while(s.phase!=='ending'&&count++<350){if(s.phase==='brief')E.startMatch(s);else if(s.phase==='action')E.aiStep(s,s.currentSide);else if(s.phase==='result')E.continueResult(s);else E.continueStory(s);s=JSON.parse(JSON.stringify(s));E.assertState(s);}assert.equal(s.phase,'ending');assert.equal(s.history.length,3);assert.equal(s.sides[P].winPoints+s.sides[O].winPoints,6);assert.equal(s.ending.result,s.sides[P].winPoints>s.sides[O].winPoints?'win':s.sides[P].winPoints<s.sides[O].winPoints?'loss':'draw');assert.ok(s.log.filter(x=>x.side===O).every(a=>a.social.every(v=>v===0)));assert.equal(new Set(s.shown).size,s.shown.length);assert.ok(s.storyHistory.every(st=>!st.related||st.related.side===P));}});
+function game(){const s=E.createGame(1,true);E.start(s);return s}
+function grant(s,side,id,zone='hand'){const p=s.sides[side],u=side+':'+id;for(const z of ['hand','deck','discard']){const i=p[z].indexOf(u);if(i>=0)p[z].splice(i,1)}p[zone].push(u);return u}
+function play(s,side,id,target=null,row=null){grant(s,side,id);s.active=side;const action=E.legalActions(s,side).find(a=>E.definition(a.uid).id===id&&(row===null||a.row===row)&&(target===null||a.target===target));assert(action,id);E.execute(s,side,action);return action}
+test('QA01/20 initial 26 unique, redraw 0–2, reproducible order and state',()=>{const a=E.createGame(42),b=E.createGame(42);assert.deepEqual(a,b);for(const side of [P,O]){const all=[...a.sides[side].hand,...a.sides[side].deck];assert.equal(new Set(all).size,26);assert.equal(all.filter(u=>E.definition(u).id==='C01').length,2)}assert.equal(deckIds.length,26);assert.notDeepEqual(a.sides.player.hand.map(E.definition),a.sides.opponent.hand.map(E.definition));const chosen=a.sides.player.hand.slice(0,2);E.redraw(a,chosen);assert.equal(a.sides.player.hand.length,12);assert(chosen.every(u=>!a.sides.player.hand.includes(u)));assert(E.assertState(JSON.parse(JSON.stringify(a))));assert.throws(()=>E.redraw(a,[]));assert.notDeepEqual(E.createGame(43).sides.player.hand,E.createGame(42).sides.player.hand)});
+test('QA02/03/04 legal six rows, synergy 4 10 17, administration',()=>{const s=game();play(s,P,'G02');assert.equal(E.score(s,P),4);play(s,P,'G03');assert.equal(E.score(s,P),10);play(s,P,'G04');assert.equal(E.score(s,P),17);play(s,P,'G05');assert.equal(E.score(s,P),22);assert.equal(E.score(s,P),22);const u=grant(s,P,'P06');assert.deepEqual(E.destinations(s,P,u),[{side:P,row:'media'},{side:P,row:'platform'}]);const g=grant(s,P,'G01');assert.deepEqual(E.destinations(s,P,g),[{side:P,row:'government'}]);});
+test('QA05/06 events affect both sides, not stack, accountability 6/5/3',()=>{for(const [id,value] of [[null,6],['E01',5],['E02',3]]){const s=game();play(s,P,'G06');if(id)play(s,O,id);assert.equal(E.score(s,P),value);if(id){const next=grant(s,P,id==='E01'?'E02':'E01');assert.equal(E.destinations(s,P,next).length,0);play(s,P,'G04');assert.equal(E.points(s,P,'government',s.sides.player.rows.government.at(-1)),0)}}});
+test('QA07/12 information exchange and ownership, partial draw',()=>{for(const count of [0,1,2]){const s=game(),p=s.sides.player;while(p.deck.length>count)p.discard.push(p.deck.pop());let before=p.hand.length;play(s,P,'P01');assert.equal(E.score(s,O),2);assert.equal(p.hand.length,before-1+count);assert.equal(E.owner(s.sides.opponent.rows.platform[0].uid),P);E.assertState(s)}});
+test('QA08/09 summons only deck, legal historical recovery',()=>{const s=game();grant(s,P,'M02','deck');play(s,P,'M04');assert.equal(s.sides.player.rows.media.length,2);grant(s,P,'M03','discard');play(s,P,'M05',P+':M03');assert.equal(s.sides.player.rows.media.length,4);assert(!s.sides.player.discard.includes(P+':M03'));});
+test('QA10/11 filter draw discard atomically and recommendation foreign target',()=>{const s=game();const u=grant(s,P,'P03'),top=s.sides.player.deck[0],before=s.sides.player.hand.length;play(s,P,'P03','drawn');assert.equal(s.sides.player.hand.length,before-1);assert(s.sides.player.discard.includes(top));play(s,O,'P01');play(s,P,'P04',O+':P01');assert.equal(s.sides.player.rows.platform.find(x=>x.uid===O+':P01').buff,3);});
+test('QA13/14/15/16/18/19 fixed tutorial actual scores and hands, event and AI social unchanged',()=>{const s=game();for(const id of tutorial.playerActions.slice(0,-1)){play(s,P,id);aiStep(s)}E.pass(s,P);aiStep(s);aiStep(s);assert.deepEqual(s.log.filter(l=>l.op==='play').map(l=>l.after),[[4,0],[4,5],[10,5],[10,10],[4,7],[4,8],[9,8],[11,8],[11,10],[9,8],[18,16],[18,22],[18,26]]);assert.deepEqual(s.history[0].hands,[8,7]);assert.deepEqual(s.social,[57,50,54,49]);assert.throws(()=>E.pass(s,P));s.stories.push(...roundStories(s));assert.equal(s.stories[0].id,'POL02');s.phase='story';E.clearRound(s);assert.equal(s.phase,'refill');assert.deepEqual(s.history[0].refill.map(r=>[r.inherited,r.drawn.length,r.total]),[[8,3,11],[7,3,10]]);E.finishRefill(s);assert.equal(s.phase,'ending');E.assertState(s);});
+test('QA15/17 100 formal matches, all three rounds, 12 report combinations',()=>{for(let seed=1;seed<=100;seed++){const s=E.createGame(seed);E.redraw(s,[]);for(let i=0;i<150&&s.phase!=='ending';i++){if(s.phase==='brief')E.start(s);else if(s.phase==='action')aiStep(s,s.active);else if(s.phase==='roundResult'){s.stories.push(...roundStories(s));s.phase='story'}else if(s.phase==='refill')E.finishRefill(s);else E.clearRound(s)}assert.equal(s.phase,'ending');assert.equal(s.history.length,3);assert.equal(s.sides.player.points+s.sides.opponent.points,6);E.assertState(s)}const titles=new Set();for(const points of [0,3,6])for(const social of [[60,50,50,50],[40,50,50,50],[60,40,50,50],[50,50,50,50]]){const s=E.createGame(1);s.sides.player.points=points;s.sides.opponent.points=6-points;s.social=social;const r=report(s);titles.add(r.title);assert(r.body&&r.strategy&&r.epilogue&&r.dimensions.length===4)}assert.equal(titles.size,12)});
+test('QA22 invalid and duplicate action do not change state',()=>{const s=game(),u=P+':G02',before=JSON.stringify(s);assert.throws(()=>E.execute(s,P,{uid:u,side:O,row:'government',target:null}));assert.equal(JSON.stringify(s),before);play(s,P,'G02');const after=JSON.stringify(s);assert.throws(()=>E.execute(s,P,{uid:u,side:P,row:'government',target:null}));assert.equal(JSON.stringify(s),after);});
+test('QA12 AI decision invariant to unseen human hand/deck and own deck order',()=>{const s=E.createGame(44);E.redraw(s,[]);E.start(s);const t=structuredClone(s);t.sides.player.hand.reverse();t.sides.player.deck.reverse();t.sides.opponent.deck.reverse();assert.deepEqual(chooseAI(s,O),chooseAI(t,O))});
+test('QA14 exact retained hand, fixed three-card refill, no ordinary draw',()=>{const s=E.createGame(11);E.redraw(s,[]);E.start(s);const hand=s.sides.player.hand.slice(),deck=s.sides.player.deck.slice();E.pass(s,s.active);if(s.phase==='action')E.pass(s,s.active);assert.equal(s.phase,'roundResult');s.phase='story';E.clearRound(s);assert.equal(s.round,2);assert.deepEqual(s.sides.player.hand,[...hand,...deck.slice(0,3)]);assert.deepEqual(s.sides.player.deck,deck.slice(3));assert.equal(s.phase,'refill');E.finishRefill(s);assert.equal(s.phase,'brief');assert.throws(()=>E.finishRefill(s));assert.equal(E.score(s,P),0);assert.equal(E.score(s,O),0)});
+test('QA08/09/10/11 absent special targets, empty deck and no duplicated card',()=>{const s=game();grant(s,P,'M02','hand');play(s,P,'M04');assert.equal(s.sides.player.rows.media.length,1);play(s,P,'M05');assert.equal(s.sides.player.rows.media.length,2);play(s,P,'P04');assert.equal(E.score(s,P),5);const p=s.sides.player;p.discard.push(...p.deck.splice(0));grant(s,P,'P03');const hand=p.hand.length;play(s,P,'P03');assert.equal(p.hand.length,hand-1);E.assertState(s)});
+test('Resource maximum: all special deck consumption plus two three-card refills fits 26 unique cards',()=>{
+ const s=E.createGame(123);
+ for(const side of [P,O]){
+  const p=s.sides[side],needed=['P01','P02','P03','M04'].map(id=>side+':'+id),summon=side+':M02';
+  for(const u of needed){if(p.deck.includes(u)){const swap=p.hand.find(x=>!needed.includes(x)&&x!==summon);p.hand[p.hand.indexOf(swap)]=u;p.deck[p.deck.indexOf(u)]=swap;}}
+  if(p.hand.includes(summon)){const swap=p.deck.find(x=>!needed.includes(x));p.deck[p.deck.indexOf(swap)]=summon;p.hand[p.hand.indexOf(summon)]=swap;}
+  p.deck=p.deck.filter(x=>x!==summon);p.deck.push(summon);
+ }
+ // Bypass opening replacements only to exercise this exact legal worst-case deck layout.
+ s.phase='brief';s.redrawn=true;E.start(s);
+ for(const id of ['P01','P02','P03','M04'])for(let i=0;i<2;i++){const side=s.active,a=E.legalActions(s,side).find(a=>E.definition(a.uid).id===id&&(id!=='P03'||a.target==='drawn'));assert(a);E.execute(s,side,a);}
+ assert.equal(s.sides.player.deck.length,8);assert.equal(s.sides.opponent.deck.length,8);
+ for(let round=1;round<=2;round++){
+  E.pass(s,s.active);if(s.phase==='action')E.pass(s,s.active);
+  assert.equal(s.phase,'roundResult');const before=sidesHand(s);
+  s.phase='story';E.clearRound(s);const snapshot=JSON.stringify(s);
+  for(const [i,side] of [P,O].entries()){const r=s.history.at(-1).refill[i];assert.equal(r.drawn.length,3);assert.deepEqual(s.sides[side].hand,[...before[i],...r.drawn]);}
+  assert.equal(s.sides.player.deck.length,8-round*3);assert.equal(s.sides.opponent.deck.length,8-round*3);
+  assert.throws(()=>E.clearRound(s));assert.equal(JSON.stringify(s),snapshot);
+  const restored=JSON.parse(snapshot);E.finishRefill(restored);E.assertState(restored);assert.throws(()=>E.finishRefill(restored));
+  E.finishRefill(s);E.start(s);
+ }
+ E.assertState(s);
+});
+function sidesHand(s){return [P,O].map(side=>s.sides[side].hand.slice())}
+test('Previous V4.2 save at a second-round briefing migrates once, without replaying draws',()=>{
+ const s=E.createGame(9);delete s.refillRevision;s.phase='brief';s.round=2;s.history=[{round:1,hands:[12,12]}];
+ const p=s.sides.player,deck=p.deck.slice(),hand=p.hand.slice();E.upgradeResourceState(s);
+ assert.equal(s.phase,'refill');assert.deepEqual(p.hand,[...hand,...deck.slice(0,3)]);const first=JSON.stringify(s);E.upgradeResourceState(s);assert.equal(JSON.stringify(s),first);E.finishRefill(s);assert.equal(s.phase,'brief');E.assertState(s);
+});
+test('Clarification removes one event, restores score, consumes exactly one action and goes to original discard',()=>{
+ const s=game();play(s,P,'G06');play(s,O,'E01');assert.equal(E.score(s,P),5);
+ const before=s.action;const hand=s.sides.player.hand.length;play(s,P,'C01');
+ assert.equal(s.action,before+1);assert.equal(s.sides.player.hand.length,hand-1);
+ assert.equal(E.score(s,P),6);assert.deepEqual(s.events,{});assert(s.sides.opponent.discard.includes(O+':E01'));assert(s.sides.player.discard.includes(P+':C01'));assert.equal(s.sides.player.rows.government.length,1);
+ assert.deepEqual(s.log.at(-1).cleared,[O+':E01']);assert.equal(s.active,O);
+ play(s,O,'E02');assert.equal(E.score(s,P),3);assert(s.events.government===O+':E02');E.assertState(s);
+});
+test('Clarification clears all three events and preserves synergy, coordination, recommendation and completed draws',()=>{
+ const s=game();
+ play(s,P,'G02');play(s,P,'G03');play(s,P,'G05');play(s,P,'G06');play(s,O,'P05');play(s,O,'P04',O+':P05');
+ play(s,P,'P01');play(s,P,'M04');
+ play(s,P,'E01');play(s,O,'E03');play(s,P,'E05');
+ const playerDeck=s.sides.player.deck.slice(),opponentDeck=s.sides.opponent.deck.slice(),playerBefore=E.score(s,P),opponentBefore=E.score(s,O);
+ const rowsBefore=structuredClone([s.sides.player.rows,s.sides.opponent.rows]);const handBefore=s.sides.player.hand.length;
+ play(s,P,'C01');
+ assert.deepEqual(s.events,{});assert.deepEqual([s.sides.player.rows,s.sides.opponent.rows],rowsBefore);
+ assert.deepEqual(s.sides.player.deck,playerDeck);assert.deepEqual(s.sides.opponent.deck,opponentDeck);
+ assert.equal(s.sides.player.hand.length,handBefore-1);
+ assert(s.sides.player.discard.includes(P+':E01'));assert(s.sides.player.discard.includes(P+':E05'));assert(s.sides.opponent.discard.includes(O+':E03'));
+ assert.deepEqual(s.log.at(-1).cleared.sort(),[P+':E01',O+':E03',P+':E05'].sort());
+ const g=s.sides.player.rows.government.find(x=>E.definition(x.uid).id==='G02');assert.deepEqual(E.breakdown(s,P,'government',g),{base:4,synergy:1,coordination:1,condition:0,buff:0,penalty:0});
+ const buff=s.sides.opponent.rows.platform.find(x=>x.uid===O+':P05');assert.equal(E.breakdown(s,O,'platform',buff).buff,3);
+ assert(E.score(s,P)>playerBefore);assert(E.score(s,O)>opponentBefore);E.assertState(s);
+});
+test('Clarification without events is legal and gives zero support, including both separate copies',()=>{
+ const s=game();const a=grant(s,P,'C01'),b=grant(s,P,'C01:2');assert.notEqual(a,b);s.active=P;
+ const before=E.score(s,P);E.execute(s,P,{uid:a,side:P,row:'common',target:null});assert.equal(E.score(s,P),before);assert.deepEqual(s.log.at(-1).cleared,[]);
+ s.active=P;E.execute(s,P,{uid:b,side:P,row:'common',target:null});assert.equal(E.score(s,P),before);assert(s.sides.player.discard.includes(a)&&s.sides.player.discard.includes(b));E.assertState(s);
+});
+test('AI values real score difference and avoids clarification with no benefit',()=>{
+ const s=game();play(s,O,'M01');play(s,O,'M03');play(s,O,'M06');play(s,P,'E03');
+ grant(s,O,'C01');s.active=O;const a=E.legalActions(s,O).find(x=>x.uid===O+':C01');assert.equal(evaluate(s,O,a).delta,9);
+ assert.equal(chooseAI(s,O).uid,O+':C01');s.training=false;aiStep(s,O);assert.deepEqual(s.events,{});
+ grant(s,O,'C01:2');s.active=O;const b=E.legalActions(s,O).find(x=>x.uid===O+':C01:2');assert.equal(evaluate(s,O,b).delta,0);assert.notEqual(chooseAI(s,O)?.uid,b.uid);E.assertState(s);
+});
+test('Old V4.2 deck migrates two clarification copies per side once',()=>{
+ const s=E.createGame(9);delete s.deckRevision;
+ for(const side of [P,O])for(const zone of ['hand','deck'])s.sides[side][zone]=s.sides[side][zone].filter(u=>E.definition(u).id!=='C01');
+ E.upgradeDeckState(s);E.assertState(s);const snapshot=JSON.stringify(s);E.upgradeDeckState(s);assert.equal(JSON.stringify(s),snapshot);
+});

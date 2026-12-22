@@ -1,99 +1,84 @@
-import {balance as B, cards, cardById as C, regionOrder, regions, fields, events, tasks, taskPool, stories, dimensions, endings, aiWeights as W} from './config.mjs';
-export const sides=['player','opponent'];
+import {deckIds,C,sides,rows,settings as B,tutorial,scenarios} from './config.mjs';
 export const other=side=>side==='player'?'opponent':'player';
-export const sideName=side=>side==='player'?'本国':'对方';
-export const eventFor=s=>events[s.match-1];
-export const projectSlots=(s,side)=>regionOrder.flatMap(region=>s.sides[side].regions[region].slots.map((project,index)=>({region,index,project})));
-export const projects=(s,side)=>projectSlots(s,side).filter(x=>x.project);
-const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-const keys=Object.keys(dimensions),zero=()=>[0,0,0,0];
-const demand=(ok,message)=>{if(!ok)throw Error(message);};
-function rand(s){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return s.rng/4294967296;}
-function shuffle(s,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function log(s,side,type,fields={}){
-  const entry={seq:s.log.length+1,match:s.match,action:s.actionSeq,side,type,cardId:null,region:null,payment:0,score:0,base:0,affinity:0,synergy:false,cross:false,social:zero(),tags:[],...fields};
-  s.log.push(entry);if(side)s.sides[side].score+=entry.score;
-  if(side)keys.forEach((k,i)=>s.society[k]=clamp(s.society[k]+entry.social[i],0,100));return entry;
+const uid=(side,id)=>side+':'+id;
+export const definition=u=>C[u.split(':')[1]];
+export const owner=u=>u.split(':')[0];
+const demand=(v,text)=>{if(!v)throw Error(text)};
+function random(s,key){s.rng[key]=(Math.imul(s.rng[key],1664525)+1013904223)>>>0;return s.rng[key]/4294967296;}
+function shuffle(s,key,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(random(s,key)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+export const aiRandom=s=>random(s,'ai');
+const newRows=()=>Object.fromEntries(rows.map(r=>[r,[]]));
+const scoreArray=s=>sides.map(side=>score(s,side));
+export function createGame(seed=crypto.getRandomValues(new Uint32Array(1))[0],training=false){
+ const rng=Object.fromEntries(['player','opponent','first','ai','playerRedraw','opponentRedraw'].map((k,i)=>[k,(Math.imul(seed^0x9e3779b9,2*i+1)+i*0x85ebca6b)>>>0]));
+ const s={version:42,deckRevision:1,refillRevision:1,seed,rng,training,phase:training?'brief':'redraw',round:1,first:'player',active:'player',sides:{},events:{},history:[],log:[],social:[50,50,50,50],stories:[],action:0,redrawn:false};
+ for(const side of sides){const ids=training?[...tutorial[side],...tutorial.top[side],...deckIds.filter(id=>!tutorial[side].includes(id)&&!tutorial.top[side].includes(id))]:shuffle(s,side,[...deckIds]);s.sides[side]={hand:ids.slice(0,B.initialHand).map(id=>uid(side,id)),deck:ids.slice(B.initialHand).map(id=>uid(side,id)),discard:[],rows:newRows(),passed:false,points:0,roundHand:B.initialHand,played:0};}
+ s.first=s.active=training?'player':random(s,'first')<.5?'player':'opponent';assertState(s);return s;
 }
-function newSide(s){const owned=cards.filter(c=>c.level===1).map(c=>c.id);return {budget:0,score:0,winPoints:0,passed:false,hand:[],drawPile:shuffle(s,[...owned]),used:[],discard:[],spent:[],owned,regions:Object.fromEntries(regionOrder.map(r=>[r,{level:1,upgraded:false,slots:[null]}])),discounts:[],eventUsed:false,fixed:null,optional:null,taskStatus:{fixed:false,optional:false},lastAction:null};}
-export function draw(s,side,n){const p=s.sides[side],out=[];while(out.length<n){if(!p.drawPile.length)break;const id=p.drawPile.pop();p.hand.push(id);out.push(id);}return out;}
-function prepare(s){s.phase='brief';s.currentSide=eventFor(s).first;s.pending=null;s.pendingReview=[];s.evidence={revealed:0,variant:s.variants[s.match-1]};s.feedback=[];s.storyIndex=0;for(const side of sides){const p=s.sides[side];p.discard.push(...p.used.splice(0));p.budget+=B.income;p.score=-(p.nextPenalty||0);p.penalty=p.nextPenalty||0;p.nextPenalty=0;p.passed=false;p.discounts=[];p.eventUsed=false;p.fixed=eventFor(s).fixed;p.taskStatus={fixed:false,optional:false};p.lastAction=null;for(const r of Object.values(p.regions))r.upgraded=false;const drawn=draw(s,side,s.match===1?B.firstDraw:B.laterDraw);p.optional=chooseTask(s,side);log(s,side,'prepare',{drawn,income:B.income});}}
-export function createGame(seed=Date.now()) {const s={version:3,seed:seed>>>0,rng:seed>>>0,match:1,phase:'brief',currentSide:'player',actionSeq:0,serial:0,log:[],history:[],society:Object.fromEntries(keys.map(k=>[k,B.initialSociety])),storyHistory:[],shown:[],pending:null,pendingReview:[],sides:{},ending:null};for(const side of sides)s.sides[side]=newSide(s);s.variants=Array.from({length:3},()=>Math.floor(rand(s)*3));prepare(s);assertState(s);return s;}
-export function startMatch(s){demand(s.phase==='brief','当前不是小局简报');s.phase='action';checkAutoPass(s);}
-function ready(s,side){return s.phase==='action'&&s.currentSide===side&&!s.pending&&!s.sides[side].passed;}
-function discounts(s,side,c){const p=s.sides[side];const available=p.discounts.filter(d=>d.scope==='any'||(d.scope==='project'&&c.duration));return available;}
-export function actualCost(s,side,id){const c=C[id];return c?Math.max(0,c.cost-Math.max(0,...discounts(s,side,c).map(x=>x.amount))):0;}
-function consume(s,side,c){const p=s.sides[side];p.discounts=p.discounts.filter(d=>!(d.scope==='any'||d.scope==='project'&&c.duration));if(s.match===2&&c.duration)p.eventUsed=true;}
-export function deployReason(s,side,id,region,index=0,ignoreTurn=false){const p=s.sides[side],c=C[id],r=p.regions[region];if(!ignoreTurn&&!ready(s,side))return '当前不是本方可行动阶段';if(!c||!p.hand.includes(id))return '该卡不在手牌';if(!r)return '区域不存在';if(c.region!=='common'&&c.region!==region)return `只能部署至${regions[c.region].name}`;if(c.level>r.level)return `需要 Lv.${c.level}`;if(c.duration&&(!Number.isInteger(index)||index<0||index>=r.slots.length||r.slots[index]))return '持续项目槽已占用或未解锁';if(actualCost(s,side,id)>p.budget)return '经费不足';return '';}
-export function upgradeReason(s,side,region,ignoreTurn=false){const p=s.sides[side],r=p.regions[region];if(!ignoreTurn&&!ready(s,side))return '当前不是本方行动';if(!r||r.level>=3)return '已满级';if(p.budget<B.upgrade[r.level+1])return '经费不足';return '';}
-export function legalDeploys(s,side,ignoreTurn=false){const p=s.sides[side];return p.hand.flatMap(id=>regionOrder.flatMap(region=>{const c=C[id],indices=c.duration?p.regions[region].slots.map((_,i)=>i):[0];return indices.filter(index=>!deployReason(s,side,id,region,index,ignoreTurn)).map(index=>({type:'deploy',id,region,index}));}));}
-export function legalActions(s,side,ignoreTurn=false){return [...legalDeploys(s,side,ignoreTurn),...regionOrder.filter(region=>!upgradeReason(s,side,region,ignoreTurn)).map(region=>({type:'upgrade',region}))];}
-function cancellable(s,side){const p=s.sides[side];return projects(s,side).filter(({region,index})=>p.hand.some(id=>{const c=C[id];return c.duration&&c.level<=p.regions[region].level&&(c.region===region||c.region==='common')&&actualCost(s,side,id)<=p.budget;}));}
-function synergyReady(s,side,c){const condition=c.synergy?.condition;if(!condition)return false;const p=s.sides[side];if(condition.level)return p.regions[condition.level[0]].level>=condition.level[1];if(condition.completed)return s.log.some(a=>a.side===side&&a.type==='complete'&&a.cardId===condition.completed);if(condition.completedTag)return s.log.some(a=>a.side===side&&a.type==='complete'&&a.tags.includes(condition.completedTag));return false;}
-function effects(s,side,e){const p=s.sides[side];if(e.reveal){const final=reveal(s,side,e.reveal);if(final&&e.auditBonus&&s.evidence.variant===(side==='player'?0:1))log(s,side,'auditBonus',{score:e.auditBonus});}if(e.withdraw){const w=s.pendingReview.filter(x=>x.owner===side).sort((a,b)=>b.score-a.score||a.action-b.action)[0];if(w){s.pendingReview=s.pendingReview.filter(x=>x!==w);log(s,side,'withdraw',{cardId:w.cardId,score:-w.score});}}if(e.bonus&&p.regions[e.bonus[0]].level>=2)log(s,side,'bonus',{score:e.bonus[1]});if(e.conditionalRefund&&p.regions[e.conditionalRefund].level>=2)p.budget++;if(e.draw)draw(s,side,e.draw);if(e.discount){const d=p.discounts.find(x=>x.scope===e.discount.scope);if(d)d.amount=Math.max(d.amount,e.discount.amount);else p.discounts.push({...e.discount});}if(e.refund)p.budget+=e.refund;if(e.opponentScore)log(s,other(side),'cooperation',{cardId:'G31',score:e.opponentScore,from:side});}
-function payoff(s,side,c,instance,base,complete=false){const bonus=base>0&&!instance.affinityChecked&&c.affinities.includes(eventFor(s).field)?B.affinity:0;if(base>0)instance.affinityChecked=true;const synergy=(complete||!c.duration)&&synergyReady(s,side,c);return {base,affinity:bonus,synergy,cross:!!(synergy&&c.synergy.cross),score:base+bonus+(synergy?c.synergy.score:0)};}
-function socialFor(s,c){return (c.reviewOffer&&s.evidence.revealed===2)||(c.reviewTag&&s.evidence.revealed===2)?zero():[...c.social];}
-function audit(s,late=false){
- const winner=s.evidence.variant===0?'player':s.evidence.variant===1?'opponent':null;
- for(const w of s.pendingReview){
-  if(w.owner===winner)log(s,w.owner,'reviewConfirm',{cardId:w.cardId});
-  else {log(s,w.owner,'reviewCancel',{cardId:w.cardId,score:-w.score,social:late?[0,-1,0,-2]:zero()});if(late&&s.match<3){const p=s.sides[w.owner];p.nextPenalty=Math.min(3,(p.nextPenalty||0)+1);}}
+export function redraw(s,selected=[]){demand(s.phase==='redraw'&&!s.redrawn,'换牌已结束');const p=s.sides.player;demand(selected.length<=B.redraw&&new Set(selected).size===selected.length&&selected.every(u=>p.hand.includes(u)),'最多选择两张手牌');for(const side of sides){const f=s.sides[side];const chosen=side==='player'?selected:f.hand.filter(u=>definition(u).skill==='event').slice(0,B.redraw);if(chosen.length){f.hand=f.hand.filter(u=>!chosen.includes(u));f.hand.push(...f.deck.splice(0,chosen.length));f.deck=shuffle(s,side+'Redraw',[...f.deck,...chosen]);}}s.redrawn=true;s.phase='brief';assertState(s);}
+export function breakdown(s,side,row,unit){const c=definition(unit.uid),line=s.sides[side].rows[row];return {base:c.base,synergy:c.skill==='synergy'?Math.min(B.synergyCap,Math.max(0,line.filter(x=>definition(x.uid).skill==='synergy').length-1)):0,coordination:c.skill!=='coordination'&&row==='government'&&line.some(x=>definition(x.uid).skill==='coordination')?B.coordination:0,condition:c.skill==='accountability'&&definition(s.events.government||'x:')?.id==='E01'?B.accountability:0,buff:unit.buff||0,penalty:s.events[row]?-B.eventPenalty:0};}
+export function points(s,side,row,unit){return Math.max(0,Object.values(breakdown(s,side,row,unit)).reduce((a,b)=>a+b,0));}
+export function rowScore(s,side,row){return s.sides[side].rows[row].reduce((a,u)=>a+points(s,side,row,u),0);}
+export function score(s,side){return rows.reduce((a,row)=>a+rowScore(s,side,row),0);}
+export function destinations(s,side,u){const c=definition(u);if(!c||!s.sides[side].hand.includes(u))return [];if(c.skill==='clarify')return [{side,row:'common'}];if(c.skill==='event')return s.events[c.row]?[]:[{side,row:c.row},{side:other(side),row:c.row}];return (c.skill==='multi'?['media','platform']:[c.row]).map(row=>({side:c.skill==='exchange'?other(side):side,row}));}
+export function targets(s,side,u){const c=definition(u),p=s.sides[side];if(c.skill==='recover')return p.discard.filter(x=>['M01','M02','M03'].includes(definition(x).id));if(c.skill==='recommend')return p.rows.platform.map(x=>x.uid);if(c.skill==='filter'&&p.deck.length)return [...p.hand.filter(x=>x!==u),'drawn'];return [];}
+export function legalActions(s,side){const p=s.sides[side];return p.hand.flatMap(uid=>destinations(s,side,uid).filter(d=>definition(uid).skill!=='event'||d.side===side).flatMap(d=>{const list=targets(s,side,uid);return (list.length?list:[null]).map(target=>({uid,...d,target}));}));}
+export function start(s){demand(s.phase==='brief','当前不是议题简报');s.phase='action';for(const side of sides){s.sides[side].roundHand=s.sides[side].hand.length;s.sides[side].played=0;}autoPass(s);}
+function move(s,side,zone,u,dest,row){const source=s.sides[side][zone],i=source.indexOf(u);demand(i>=0,'卡牌不在指定区域');source.splice(i,1);s.sides[dest].rows[row].push({uid:u,buff:0});}
+function draw(s,side,n){const p=s.sides[side],out=p.deck.splice(0,n);p.hand.push(...out);return out;}
+function ready(s,side){return s.phase==='action'&&s.active===side&&!s.sides[side].passed;}
+export function execute(s,side,a){demand(ready(s,side),'当前不是本方行动');const p=s.sides[side],c=definition(a.uid);demand(destinations(s,side,a.uid).some(d=>d.side===a.side&&d.row===a.row),'卡牌不能部署至该战线');const ts=targets(s,side,a.uid);demand(ts.length?ts.includes(a.target):a.target==null,'请选择合法技能目标');const before=scoreArray(s),affected=[],drawn=[],cleared=[];let discarded=null;
+ if(c.skill==='clarify'){p.hand.splice(p.hand.indexOf(a.uid),1);p.discard.push(a.uid);for(const event of Object.values(s.events)){s.sides[owner(event)].discard.push(event);cleared.push(event);}s.events={};}
+ else if(c.skill==='event'){p.hand.splice(p.hand.indexOf(a.uid),1);s.events[c.row]=a.uid;}else{
+  move(s,side,'hand',a.uid,a.side,a.row);
+  if(c.skill==='exchange')drawn.push(...draw(s,side,B.exchangeDraw));
+  if(c.skill==='summon'){const extra=uid(side,'M02');if(p.deck.includes(extra)){move(s,side,'deck',extra,side,'media');affected.push(extra);}}
+  if(c.skill==='recover'&&a.target){move(s,side,'discard',a.target,side,'media');affected.push(a.target);}
+  if(c.skill==='recommend'&&a.target){p.rows.platform.find(x=>x.uid===a.target).buff+=B.recommend;affected.push(a.target);}
+  if(c.skill==='filter'&&p.deck.length){drawn.push(...draw(s,side,1));discarded=a.target==='drawn'?drawn[0]:a.target;p.hand.splice(p.hand.indexOf(discarded),1);p.discard.push(discarded);}
  }
- s.pendingReview=[];
+ if(side==='player')s.social=s.social.map((n,i)=>Math.max(0,Math.min(100,n+c.social[i])));
+ p.played++;s.log.push({seq:++s.action,round:s.round,actor:side,uid:a.uid,op:'play',placedSide:a.side,row:a.row,skill:c.skill,affected,cleared,drawn:drawn.length,discarded,before,after:scoreArray(s),social:side==='player'?c.social:[0,0,0,0]});
+ advance(s,side);assertState(s);
 }
-function reveal(s,side,n,late=false){
- const before=s.evidence.revealed;s.evidence.revealed=Math.min(2,before+n);
- if(s.evidence.revealed>before)log(s,side,'evidence',{revealed:s.evidence.revealed,late});
- if(before<2&&s.evidence.revealed===2)audit(s,late);
- return before<2&&s.evidence.revealed===2;
+function advance(s,side){s.active=s.sides[other(side)].passed?side:other(side);autoPass(s);}
+function settle(s){const scores=scoreArray(s),win=scores[0]===scores[1]?'draw':scores[0]>scores[1]?'player':'opponent';const pts=win==='draw'?[1,1]:win==='player'?[2,0]:[0,2];sides.forEach((side,i)=>s.sides[side].points+=pts[i]);s.history.push({round:s.round,scores,points:pts,win,first:s.first,hands:sides.map(side=>s.sides[side].hand.length),events:{...s.events},outcome:scenarios[s.round-1].outcomes[win==='player'?0:win==='opponent'?1:2]});s.phase='roundResult';}
+function stop(s,side,forced){s.sides[side].passed=true;s.log.push({seq:++s.action,round:s.round,actor:side,op:'pass',forced,before:scoreArray(s),after:scoreArray(s)});if(s.sides[other(side)].passed)settle(s);else s.active=other(side);}
+export function pass(s,side){demand(ready(s,side),'当前不能停牌');stop(s,side,false);autoPass(s);assertState(s);}
+function autoPass(s){while(s.phase==='action'&&!legalActions(s,s.active).length)stop(s,s.active,true);}
+function refillRound(s,report){
+ demand(!report.refill,'本场补牌已完成');
+ demand(sides.every(side=>s.sides[side].deck.length>=B.roundRefill),'牌库不足，无法完成下一场固定补牌');
+ report.refill=sides.map(side=>{const p=s.sides[side],inherited=p.hand.length,drawn=draw(s,side,B.roundRefill);return {side,inherited,drawn,total:p.hand.length};});
+ s.phase='refill';
 }
-function addReview(s,side,c){
- if(!c.reviewOffer)return;
- if(s.evidence.revealed===2){if(s.evidence.variant===(side==='player'?0:1))log(s,side,'reviewConfirm',{cardId:c.id,score:c.reviewOffer});return;}
- s.pendingReview.push({owner:side,score:c.reviewOffer,cardId:c.id,action:s.actionSeq});
- log(s,side,'reviewOffer',{cardId:c.id,score:c.reviewOffer});
+export function clearRound(s){
+ demand(s.phase==='story','当前不能进入下一局');
+ const report=s.history.at(-1),continuing=s.training||s.round<B.rounds;
+ if(continuing)demand(sides.every(side=>s.sides[side].deck.length>=B.roundRefill),'牌库不足，无法完成下一场固定补牌');
+ for(const side of sides)for(const row of rows){for(const u of s.sides[side].rows[row])s.sides[owner(u.uid)].discard.push(u.uid);s.sides[side].rows[row]=[];}
+ for(const u of Object.values(s.events))s.sides[owner(u)].discard.push(u);
+ s.events={};
+ if(!continuing)s.phase='ending';
+ else{
+  if(!s.training){s.round++;s.first=s.active=report.win==='draw'?report.first:report.win;sides.forEach(side=>s.sides[side].passed=false);}
+  refillRound(s,report);
+ }
+ assertState(s);
 }
-function resolveReviews(){}
-function actionStart(s,side,type,cardId=null){s.actionSeq++;return {side,type,cardId,existing:projects(s,side).map(x=>x.project.uid)};}
-export function deploy(s,side,id,region,index=0,targetId=null){const error=deployReason(s,side,id,region,index);demand(!error,error);const c=C[id],p=s.sides[side];if(targetId!==null)demand(c.completion.accelerate&&projects(s,side).some(x=>x.project.uid===targetId),'指定项目不存在');const action=actionStart(s,side,'deploy',id),payment=actualCost(s,side,id);p.budget-=payment;consume(s,side,c);p.hand.splice(p.hand.indexOf(id),1);const instance={uid:`${side}-${++s.serial}`,cardId:id,region,progress:0,duration:c.duration,earned:0,affinityChecked:false,targetId};
-  if(c.duration){p.regions[region].slots[index]=instance;log(s,side,'deploy',{cardId:id,region,payment,project:instance.uid,tags:c.tags});}
-  else {const result=payoff(s,side,c,instance,c.immediate.score||0);log(s,side,'deploy',{cardId:id,region,payment,...result,social:socialFor(s,c),tags:c.tags});p.used.push(id);effects(s,side,c.immediate);addReview(s,side,c);
-    if(false){p.eventUsed=true;log(s,side,'eventReward',{cardId:id,score:1});}
-    if(c.immediate.recoverMedia){const candidates=p.discard.filter(x=>C[x].region==='media'&&C[x].level===1);if(candidates.length){s.pending={type:'recover',side,candidates,action};return;}}
-  }
-  finishAction(s,action);
+export function finishRefill(s){
+ demand(s.phase==='refill'&&s.history.at(-1)?.refill,'当前没有待确认的补牌');
+ s.phase=s.training?'ending':'brief';assertState(s);
 }
-export function chooseRecover(s,side,id=null){const pending=s.pending;demand(pending?.type==='recover'&&pending.side===side&&s.currentSide===side,'当前没有回收选择');const p=s.sides[side];if(id!==null){demand(pending.candidates.includes(id)&&p.discard.includes(id),'该牌不能回收');p.discard.splice(p.discard.indexOf(id),1);p.hand.push(id);log(s,side,'recover',{cardId:id});}s.pending=null;finishAction(s,pending.action);}
-export function upgrade(s,side,region){const error=upgradeReason(s,side,region);demand(!error,error);const action=actionStart(s,side,'upgrade'),p=s.sides[side],r=p.regions[region],payment=B.upgrade[r.level+1];p.budget-=payment;r.level++;r.upgraded=true;while(r.slots.length<B.capacity[r.level])r.slots.push(null);log(s,side,'upgrade',{region,payment,level:r.level});s.pending={type:'reward',side,region,candidates:cards.filter(c=>c.region===region&&c.level===r.level).map(c=>c.id),action};}
-export function chooseReward(s,side,id){const pending=s.pending,p=s.sides[side];demand(pending?.type==='reward'&&pending.side===side&&s.currentSide===side&&pending.candidates.includes(id),'请选择本次升级奖励');demand(!p.owned.includes(id),'该牌已存在');p.owned.push(id);p.hand.push(id);log(s,side,'reward',{cardId:id,region:C[id].region});s.pending=null;finishAction(s,pending.action);}
-export function cancelProject(s,side,region,index){demand(ready(s,side),'当前不能撤销项目');const r=s.sides[side].regions[region],p=r?.slots[index];demand(p,'没有可撤销项目');r.slots[index]=null;s.sides[side].used.push(p.cardId);log(s,side,'cancel',{cardId:p.cardId,region,stage:p.progress,project:p.uid});checkAutoPass(s);}
-function advanceProject(s,side,entry,queue,extra=false){const p=entry.project,c=C[p.cardId];p.progress++;const done=p.progress===p.duration,base=c.stages[p.progress-1]||0;const result=payoff(s,side,c,p,base,done);p.earned+=result.score;log(s,side,done?'complete':'stage',{cardId:c.id,region:entry.region,project:p.uid,stage:p.progress,duration:p.duration,...result,social:done?socialFor(s,c):zero(),tags:c.tags,extra});if(done){effects(s,side,c.completion);if(c.completion.accelerate&&!extra&&p.targetId)queue.push(p.targetId);const owner=s.sides[side];(c.consumedOnComplete?owner.spent:owner.used).push(c.id);owner.regions[entry.region].slots[entry.index]=null;}}
-function finishAction(s,action){const side=action.side,p=s.sides[side];resolveReviews(s,side,action.cardId,action.type==='upgrade'?'对方升级':'对方非复核出牌');const queue=[];for(const entry of projects(s,side))if(action.existing.includes(entry.project.uid))advanceProject(s,side,entry,queue);for(const uid of new Set(queue)){const entry=projects(s,side).find(x=>x.project.uid===uid);if(entry)advanceProject(s,side,entry,[],true);}p.lastAction=action.type==='deploy'?C[action.cardId].name:'区域升级';s.currentSide=s.sides[other(side)].passed?side:other(side);checkAutoPass(s);}
-export function taskMet(s,side,id){if(!id)return false;const t=tasks[id],entries=s.log.filter(x=>x.side===side&&x.match===s.match);switch(t.kind){case'intro':return entries.some(a=>a.type==='deploy'&&['government','media'].includes(C[a.cardId].region));case'completeIds':return entries.some(a=>a.type==='complete'&&t.ids.includes(a.cardId));case'deployIds':return entries.some(a=>a.type==='deploy'&&t.ids.includes(a.cardId));case'complete':return entries.some(a=>a.type==='complete');case'synergy':return entries.some(a=>a.synergy&&a.cross);case'regions':return new Set(entries.filter(a=>a.type==='deploy').map(a=>a.region)).size>=2;}return false;}
-function awardTasks(s,side){const p=s.sides[side];for(const key of ['fixed','optional']){if(p[key]&&!p.taskStatus[key]&&taskMet(s,side,p[key])){p.taskStatus[key]=true;const score=key==='fixed'?(s.match===1?0:B.fixedReward):B.optionalReward;log(s,side,'task',{task:p[key],score});}}}
-function chooseTask(s,side){if(s.match===1)return null;const p=s.sides[side],available=[...new Set(legalDeploys(s,side,true).map(a=>a.id))].map(id=>C[id]);const ongoing=projects(s,side).map(x=>C[x.project.cardId]);const future=[...ongoing,...available.filter(c=>c.duration)];const possible={complete:future.length>0,investigation:future.some(c=>tasks.investigation.ids.includes(c.id)),disclosure:available.some(c=>tasks.disclosure.ids.includes(c.id)),synergy:[...ongoing,...available].some(c=>c.synergy?.cross&&synergyReady(s,side,c)),data:future.some(c=>tasks.data.ids.includes(c.id))};const pool=taskPool.filter(id=>possible[id]);return pool.length?pool[Math.floor(rand(s)*pool.length)]:null;}
-function doPass(s,side,forced=false){s.actionSeq++;const p=s.sides[side];p.passed=true;p.lastAction=forced?'无合法行动，自动停止':'停止出牌';resolveReviews(s,side,null,forced?'对方自动停止':'对方停止');log(s,side,'pass',{forced});if(s.sides[other(side)].passed)settle(s);else s.currentSide=other(side);}
-export function pass(s,side){demand(ready(s,side),'当前不能停止出牌');doPass(s,side);checkAutoPass(s);}
-function checkAutoPass(s){while(s.phase==='action'&&!s.pending){const side=s.currentSide;if(s.sides[side].passed){s.currentSide=other(side);continue;}if(legalActions(s,side).length||cancellable(s,side).length)return;doPass(s,side,true);}}
-function storyEvidence(s,story){if(story.neutral)return null;return s.log.filter(a=>a.side==='player'&&(a.type==='complete'||a.type==='deploy'&&!C[a.cardId]?.duration)&&story.ids.includes(a.cardId)&&a.social[keys.indexOf(story.metric)]*story.sign>0).at(-1)||null;}
-function pickStory(s,kind){const eligible=stories.filter(st=>st.kind===kind&&st.matches.includes(s.match)&&!s.shown.includes(st.id)).map(st=>({st,a:storyEvidence(s,st)})).filter(({st,a})=>st.neutral||a&&(st.sign>0?s.society[st.metric]>50:s.society[st.metric]<50));eligible.sort((a,b)=>(b.a?.match===s.match?2:b.a?1:0)-(a.a?.match===s.match?2:a.a?1:0)||b.st.priority-a.st.priority);const chosen=eligible[0];if(!chosen)return null;const {st,a}=chosen;const result={id:st.id,kind,title:st.title,body:a&&a.match!==s.match?st.body.replaceAll('本期',`第 ${a.match} 场`):st.body,artwork:st.artwork,related:a?{side:a.side,cardId:a.cardId,match:a.match,seq:a.seq}:null};s.shown.push(st.id);s.storyHistory.push(result);return result;}
-function settle(s){if(s.phase!=='action')return;const p=s.sides.player,o=s.sides.opponent,win=p.score===o.score?1:p.score>o.score?2:0,lose=2-win;p.winPoints+=win;o.winPoints+=lose;const report={match:s.match,field:eventFor(s).field,playerScore:p.score,opponentScore:o.score,playerPoints:win,opponentPoints:lose,playerBudget:p.budget,opponentBudget:o.budget,playerHand:p.hand.length,opponentHand:o.hand.length};s.history.push(report);reveal(s,null,2,true);report.audit={...s.evidence};for(const side of sides)for(const entry of projects(s,side)){if(C[entry.project.cardId].scope==='issue'){s.sides[side].spent.push(entry.project.cardId);s.sides[side].regions[entry.region].slots[entry.index]=null;}}s.feedback=s.match===1?[pickStory(s,'person')].filter(Boolean):s.match===2?[pickStory(s,'news'),pickStory(s,'person')].filter(Boolean):[];s.storyIndex=0;s.phase='result';}
-export function continueResult(s){demand(s.phase==='result','当前不是小局结算');if(s.feedback.length)s.phase='story';else afterStories(s);}
-export function continueStory(s){demand(s.phase==='story','当前没有报道');s.storyIndex++;if(s.storyIndex>=s.feedback.length)afterStories(s);}
-function afterStories(s){if(s.match===B.matches){s.ending=buildEnding(s);s.phase='ending';}else{s.match++;prepare(s);}}
-function buildEnding(s){const p=s.sides.player,o=s.sides.opponent,result=p.winPoints>o.winPoints?'win':p.winPoints<o.winPoints?'loss':'draw';const report=keys.map(k=>{const value=s.society[k],tier=value>=B.improve?'high':value<=B.risk?'low':'mid';return {name:dimensions[k].name,tier,label:{high:'改善明显',low:'出现明显风险',mid:'相对稳定或轻度变化'}[tier],text:dimensions[k][tier],related:[...new Set(s.log.filter(a=>a.side==='player'&&a.social[keys.indexOf(k)]!==0).map(a=>a.cardId))].slice(-4)};});const high=report.some(x=>x.tier==='high'),low=report.some(x=>x.tier==='low'),type=high&&low?'mixed':high?'open':low?'damaged':'stable',e=endings[type];return {result,type,title:e.title[result],body:e.body[result],typeName:e.name,report,person:pickStory(s,'person'),unfinished:sides.flatMap(side=>projects(s,side).map(x=>({side,id:x.project.cardId,progress:x.project.progress,duration:x.project.duration})))};}
-export function cardEffect(id){const c=C[id],parts=[];if(c.duration){parts.push(c.stages.every(x=>x===c.stages[0])?`每次推进 +${c.stages[0]}`:c.stages.slice(0,-1).every(x=>!x)?`完成 +${c.stages.at(-1)}`:`推进 +${c.stages.join('/+')}`);if(c.completion.draw)parts.push(`完成抽${c.completion.draw}张`);if(c.completion.refund)parts.push(`返还${c.completion.refund}经费`);if(c.completion.opponentScore)parts.push('对方同时+1分');if(c.completion.accelerate)parts.push('指定项目额外推进1次');}else {if(c.immediate.score)parts.push(`+${c.immediate.score}积分`);if(c.immediate.draw)parts.push(`抽${c.immediate.draw}张`);if(c.immediate.discount)parts.push(`下一张${c.immediate.discount.scope==='project'?'项目':'卡'}−${c.immediate.discount.amount}费用`);if(c.immediate.recoverMedia)parts.push('回收历史弃牌的基础媒体卡');}if(c.synergy)parts.push(`${c.synergy.text} +${c.synergy.score}`);if(c.reviewOffer)parts.push(`待核+${c.reviewOffer}`);if(c.reviewTag)parts.push('公开 '+(c.immediate.reveal||c.completion.reveal)+' 条证据');if(c.immediate.withdraw)parts.push('撤回最大待核声明');return parts.join(' · ');}
-export function assertState(s){for(const side of sides){const p=s.sides[side],physical=[...p.hand,...p.drawPile,...p.used,...p.discard,...p.spent,...projects(s,side).map(x=>x.project.cardId)];demand(physical.length===p.owned.length&&new Set(physical).size===physical.length&&p.owned.every(id=>physical.includes(id)),`${side}牌库生命周期错误`);demand(Number.isInteger(p.budget)&&p.budget>=0,'经费错误');}demand(s.match>=1&&s.match<=3,'小局错误');return true;}
-
-// AI considers its own hidden hand and only the public attributes of the opposing side.
-function aiCardValue(s,side,c){const p=s.sides[side];const base=c.duration?c.stages.reduce((a,b)=>a+b,0)*W.project:c.immediate.score||0;const affinity=base&&c.affinities.includes(eventFor(s).field)?1:0;const advance=projects(s,side).reduce((sum,x)=>sum+(C[x.project.cardId].stages[x.project.progress]||0),0);const review=c.reviewTag&&s.pendingReview.some(w=>w.responder===side)?2*W.review:0;const future=c.duration&&s.match===3&&p.hand.length<c.duration+1?-3:0;return base+affinity+advance*W.score+(synergyReady(s,side,c)?c.synergy.score*W.synergy:0)+(c.immediate.draw||0)*W.draw+(c.immediate.discount?.amount||0)*W.discount+review+(c.reviewOffer||0)*.65+future-actualCost(s,side,c.id)*W.cost-W.hand;}
-export function chooseAI(s,side='opponent'){const p=s.sides[side],o=s.sides[other(side)];const available=legalActions(s,side);if(!available.length){const c=cancellable(s,side)[0];return c?{type:'cancel',region:c.region,index:c.index}:{type:'pass'};}
-  const ranked=available.map(a=>{let value;if(a.type==='deploy')value=aiCardValue(s,side,C[a.id]);else {const r=p.regions[a.region],future=3-s.match;value=cards.filter(c=>c.region===a.region&&c.level===r.level+1).reduce((n,c)=>Math.max(n,aiCardValue(s,side,c)),0)*.5+future*W.upgradeFuture+projects(s,side).reduce((v,x)=>v+(C[x.project.cardId].stages[x.project.progress]||0),0)-B.upgrade[r.level+1]*W.cost; }return {...a,value:value+rand(s)*W.jitter};}).sort((a,b)=>b.value-a.value);
-  const lead=p.score-o.score,remaining=3-s.match,review=s.pendingReview.some(w=>w.responder===side);let stop=false;
-  if(o.passed&&lead>0&&!review)stop=true;
-  if(remaining>0&&!review){if(lead>=W.leadReserve&&p.hand.length<=3&&ranked[0].value<3)stop=true;if(lead<-W.behindReserve&&p.hand.length<=4&&p.budget<=8)stop=true;if(s.match===1&&p.budget<=2&&p.hand.length<=3&&lead<0)stop=true;}
-  if(s.match===3&&o.passed&&lead<0&&ranked[0].value<0&&!projects(s,side).length)stop=true;
-  return stop?{type:'pass'}:ranked[0];}
-export function aiStep(s,side='opponent'){demand(s.phase==='action'&&s.currentSide===side,'不是AI行动');if(s.pending){const p=s.pending;if(p.type==='reward'){const id=[...p.candidates].sort((a,b)=>aiCardValue(s,side,C[b])-aiCardValue(s,side,C[a]))[0];chooseReward(s,side,id);}else chooseRecover(s,side,p.candidates[0]||null);return;}
-  const a=chooseAI(s,side);if(a.type==='pass')pass(s,side);else if(a.type==='cancel')cancelProject(s,side,a.region,a.index);else if(a.type==='upgrade')upgrade(s,side,a.region);else {const target=C[a.id].completion.accelerate?projects(s,side).sort((a,b)=>(b.project.duration-b.project.progress)-(a.project.duration-a.project.progress))[0]?.project.uid||null:null;deploy(s,side,a.id,a.region,a.index,target);}assertState(s);}
-
+export function upgradeResourceState(s){
+ if(s.refillRevision===1)return s;
+ if(!s.training&&s.phase==='brief'&&s.round>1&&!s.history.at(-1)?.refill)refillRound(s,s.history.at(-1));
+ s.refillRevision=1;assertState(s);return s;
+}
+export function upgradeDeckState(s){
+ if(s.deckRevision===1)return s;
+ for(const side of sides){const p=s.sides[side];for(const id of ['C01','C01:2']){const index=Math.floor(random(s,side)*(p.deck.length+1));p.deck.splice(index,0,uid(side,id));}}
+ if(s.training)s.legacyTutorial=true;
+ s.deckRevision=1;assertState(s);return s;
+}
+export function assertState(s){const all=[];for(const side of sides){const p=s.sides[side];all.push(...p.hand,...p.deck,...p.discard,...rows.flatMap(row=>p.rows[row].map(u=>u.uid)));}all.push(...Object.values(s.events));const expected=sides.flatMap(side=>deckIds.map(id=>uid(side,id)));demand(all.length===expected.length&&new Set(all).size===expected.length&&expected.every(u=>all.includes(u)),'卡牌生命周期不守恒');for(const side of sides){const p=s.sides[side];demand([...p.hand,...p.deck,...p.discard].every(u=>owner(u)===side),'卡牌归属不一致');}return true;}
