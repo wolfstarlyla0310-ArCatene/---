@@ -41,7 +41,7 @@ export function lessonStep(game, selected, modal){
     if(id==='E01')text+='双方政府行受到 −3 减益。';
     if(id==='C01')text+='公共事件已解除，原归属方收回至弃牌堆。所有事件减益立即消失，其他加成保持有效。';
     if(id==='G06')text+='公开问责基础 6，问责 +2，事件 −3，实际 5。';
-    if(last.drawn)text+=actorName[last.actor]+'已抽取 '+last.drawn+' 张牌。';
+    if(last.drawn){text+=actorName[last.actor]+'已抽取 '+last.drawn+' 张牌。';if(last.actor==='player'&&last.drawnCards?.length)text+='底部手牌栏显示新牌，翻页即可查看。';}
     if(game.sides.player.passed&&last.actor==='opponent'&&last.op==='play')text+='你已停牌，不能再出牌。';
     return make('feedback',target,last.op==='pass'?'停牌效果':'观察结算',text+' 点击「下一步」继续。','lessonNext',{log:last,chapter:last.actor==='player'?Math.max(1,played):chapter});
   }
@@ -80,10 +80,11 @@ export function paintLesson(shell,step){
   if(!target)return;
   const layer=document.createElement('div');layer.className='lesson-layer';layer.dataset.type=step.type;
   layer.innerHTML='<div class="lesson-shade top"></div><div class="lesson-shade left"></div><div class="lesson-shade right"></div><div class="lesson-shade bottom"></div><div class="lesson-spot"></div><aside class="lesson-note" role="status"><span class="lesson-kicker"></span><h2></h2><p></p><div class="lesson-actions"><button type="button" data-action="skipTraining">跳过教学</button></div></aside>';
-  const note=layer.querySelector('.lesson-note');note.querySelector('.lesson-kicker').textContent=step.chapter?'第 '+step.chapter+' / '+step.total+' 课 · '+({read:'规则介绍',action:'实际操作',feedback:'结算反馈',wait:'对手行动'}[step.type]):'入门准备 · 规则与界面';
+  const note=layer.querySelector('.lesson-note');note.querySelector('.lesson-kicker').textContent=step.kicker||(step.chapter?'第 '+step.chapter+' / '+step.total+' 课 · '+({read:'规则介绍',action:'实际操作',feedback:'结算反馈',wait:'对手行动'}[step.type]):'入门准备 · 规则与界面');
+  const skip=note.querySelector('[data-action=skipTraining]');if(step.skipAction){skip.dataset.action=step.skipAction;skip.textContent=step.skipLabel;}
   note.querySelector('h2').textContent=step.title;note.querySelector('p').textContent=step.text;
   if(step.log?.op==='play'){const score=document.createElement('div');score.className='lesson-score-change';score.textContent=step.log.before.join(' : ')+' → '+step.log.after.join(' : ');note.insertBefore(score,note.querySelector('p'));}
-  if(step.type==='read'||step.type==='feedback'){const next=document.createElement('button');next.type='button';next.dataset.action='lessonNext';next.textContent='下一步 →';next.className='lesson-next';note.querySelector('.lesson-actions').append(next);}
+  if(step.type==='read'||step.type==='feedback'){const next=document.createElement('button');next.type='button';next.dataset.action=step.nextAction||'lessonNext';next.textContent=step.nextLabel||'下一步 →';next.className='lesson-next';note.querySelector('.lesson-actions').append(next);}
   shell.append(layer);target.dataset.lessonTarget='true';
   shell.querySelectorAll('.v42-lane.legal').forEach(lane=>{if(lane!==target)lane.classList.remove('legal')});
   for(const control of shell.querySelectorAll('button,a,input,[tabindex]')){if(!layer.contains(control)&&control!==target&&!target.contains(control))control.tabIndex=-1;}

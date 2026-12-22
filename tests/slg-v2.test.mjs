@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../slg-v2/engine.mjs';
-import {cards,C,tutorial,deckIds} from '../slg-v2/config.mjs';
+import {cards,C,tutorial,deckIds,settings as B} from '../slg-v2/config.mjs';
+import {abilityIcons,abilitiesFor,abilityArt,abilityDetails} from '../slg-v2/ability-icons.mjs';
 import {aiStep,chooseAI,evaluate} from '../slg-v2/ai.mjs';
 import {roundStories,report} from '../slg-v2/narrative.mjs';
 const P='player',O='opponent';
@@ -11,7 +12,7 @@ function play(s,side,id,target=null,row=null){grant(s,side,id);s.active=side;con
 test('QA01/20 initial 26 unique, redraw 0–2, reproducible order and state',()=>{const a=E.createGame(42),b=E.createGame(42);assert.deepEqual(a,b);for(const side of [P,O]){const all=[...a.sides[side].hand,...a.sides[side].deck];assert.equal(new Set(all).size,26);assert.equal(all.filter(u=>E.definition(u).id==='C01').length,2)}assert.equal(deckIds.length,26);assert.notDeepEqual(a.sides.player.hand.map(E.definition),a.sides.opponent.hand.map(E.definition));const chosen=a.sides.player.hand.slice(0,2);E.redraw(a,chosen);assert.equal(a.sides.player.hand.length,12);assert(chosen.every(u=>!a.sides.player.hand.includes(u)));assert(E.assertState(JSON.parse(JSON.stringify(a))));assert.throws(()=>E.redraw(a,[]));assert.notDeepEqual(E.createGame(43).sides.player.hand,E.createGame(42).sides.player.hand)});
 test('QA02/03/04 legal six rows, synergy 4 10 17, administration',()=>{const s=game();play(s,P,'G02');assert.equal(E.score(s,P),4);play(s,P,'G03');assert.equal(E.score(s,P),10);play(s,P,'G04');assert.equal(E.score(s,P),17);play(s,P,'G05');assert.equal(E.score(s,P),22);assert.equal(E.score(s,P),22);const u=grant(s,P,'P06');assert.deepEqual(E.destinations(s,P,u),[{side:P,row:'media'},{side:P,row:'platform'}]);const g=grant(s,P,'G01');assert.deepEqual(E.destinations(s,P,g),[{side:P,row:'government'}]);});
 test('QA05/06 events affect both sides, not stack, accountability 6/5/3',()=>{for(const [id,value] of [[null,6],['E01',5],['E02',3]]){const s=game();play(s,P,'G06');if(id)play(s,O,id);assert.equal(E.score(s,P),value);if(id){const next=grant(s,P,id==='E01'?'E02':'E01');assert.equal(E.destinations(s,P,next).length,0);play(s,P,'G04');assert.equal(E.points(s,P,'government',s.sides.player.rows.government.at(-1)),0)}}});
-test('QA07/12 information exchange and ownership, partial draw',()=>{for(const count of [0,1,2]){const s=game(),p=s.sides.player;while(p.deck.length>count)p.discard.push(p.deck.pop());let before=p.hand.length;play(s,P,'P01');assert.equal(E.score(s,O),2);assert.equal(p.hand.length,before-1+count);assert.equal(E.owner(s.sides.opponent.rows.platform[0].uid),P);E.assertState(s)}});
+test('QA07/12 information exchange and ownership, partial draw',()=>{for(const count of [0,1,2]){const s=game(),p=s.sides.player;while(p.deck.length>count)p.discard.push(p.deck.pop());let before=p.hand.length;const expected=p.deck.slice(0,count);play(s,P,'P01');assert.deepEqual(s.log.findLast(x=>x.uid===P+':P01').drawnCards,expected);assert(expected.every(u=>p.hand.includes(u)));assert.equal(E.score(s,O),2);assert.equal(p.hand.length,before-1+count);assert.equal(E.owner(s.sides.opponent.rows.platform[0].uid),P);E.assertState(s)}});
 test('QA08/09 summons only deck, legal historical recovery',()=>{const s=game();grant(s,P,'M02','deck');play(s,P,'M04');assert.equal(s.sides.player.rows.media.length,2);grant(s,P,'M03','discard');play(s,P,'M05',P+':M03');assert.equal(s.sides.player.rows.media.length,4);assert(!s.sides.player.discard.includes(P+':M03'));});
 test('QA10/11 filter draw discard atomically and recommendation foreign target',()=>{const s=game();const u=grant(s,P,'P03'),top=s.sides.player.deck[0],before=s.sides.player.hand.length;play(s,P,'P03','drawn');assert.equal(s.sides.player.hand.length,before-1);assert(s.sides.player.discard.includes(top));play(s,O,'P01');play(s,P,'P04',O+':P01');assert.equal(s.sides.player.rows.platform.find(x=>x.uid===O+':P01').buff,3);});
 test('QA13/14/15/16/18/19 fixed tutorial actual scores and hands, event and AI social unchanged',()=>{const s=game();for(const id of tutorial.playerActions.slice(0,-1)){play(s,P,id);aiStep(s)}E.pass(s,P);aiStep(s);aiStep(s);assert.deepEqual(s.log.filter(l=>l.op==='play').map(l=>l.after),[[4,0],[4,5],[10,5],[10,10],[4,7],[4,8],[9,8],[11,8],[11,10],[9,8],[18,16],[18,22],[18,26]]);assert.deepEqual(s.history[0].hands,[8,7]);assert.deepEqual(s.social,[57,50,54,49]);assert.throws(()=>E.pass(s,P));s.stories.push(...roundStories(s));assert.equal(s.stories[0].id,'POL02');s.phase='story';E.clearRound(s);assert.equal(s.phase,'refill');assert.deepEqual(s.history[0].refill.map(r=>[r.inherited,r.drawn.length,r.total]),[[8,3,11],[7,3,10]]);E.finishRefill(s);assert.equal(s.phase,'ending');E.assertState(s);});
@@ -90,4 +91,49 @@ test('Old V4.2 deck migrates two clarification copies per side once',()=>{
  const s=E.createGame(9);delete s.deckRevision;
  for(const side of [P,O])for(const zone of ['hand','deck'])s.sides[side][zone]=s.sides[side][zone].filter(u=>E.definition(u).id!=='C01');
  E.upgradeDeckState(s);E.assertState(s);const snapshot=JSON.stringify(s);E.upgradeDeckState(s);assert.equal(JSON.stringify(s),snapshot);
+});
+
+test('Initial replacement receipt is exact, unique, persistent and cannot be repeated',()=>{
+ for(let count=0;count<=B.redraw;count++){
+  const s=E.createGame(4242),p=s.sides.player,hand=p.hand.slice(),deck=p.deck.slice(),chosen=hand.slice(0,count);
+  E.redraw(s,chosen);
+  assert.deepEqual(s.redrawReceipt,{replaced:chosen,drawn:deck.slice(0,count),total:B.initialHand});
+  assert.deepEqual(p.hand,[...hand.slice(count),...deck.slice(0,count)]);
+  assert(chosen.every(u=>p.deck.includes(u)&&!p.hand.includes(u)));
+  assert.equal(p.deck.length,deck.length);
+  const saved=JSON.parse(JSON.stringify(s)),before=JSON.stringify(saved);
+  assert.throws(()=>E.redraw(saved,chosen));assert.equal(JSON.stringify(saved),before);
+  if(count){assert.equal(saved.phase,'redrawResult');assert.throws(()=>E.start(saved));E.finishRedraw(saved);assert.throws(()=>E.finishRedraw(saved));}
+  assert.equal(saved.phase,'brief');E.assertState(saved);
+ }
+ const s=E.createGame(123),before=JSON.stringify(s);
+ assert.throws(()=>E.redraw(s,s.sides.player.hand.slice(0,B.redraw+1)));assert.equal(JSON.stringify(s),before);
+});
+test('Partial and empty deck refills in rounds two and three preserve ownership and exact counts',()=>{
+ const s=E.createGame(22);E.redraw(s,[]);const p=s.sides.player,o=s.sides.opponent;
+ p.discard.push(...p.deck.splice(1));o.discard.push(...o.deck.splice(0));
+ for(let round=1;round<=2;round++){
+  E.start(s);while(s.phase==='action')E.pass(s,s.active);
+  const inherited=p.hand.slice(),left=p.deck.slice();s.phase='story';
+  E.clearRound(s);assert.equal(s.round,round+1);assert.equal(s.phase,'refill');
+  const refill=s.history.at(-1).refill;
+  assert.deepEqual(refill[0],{side:P,inherited:inherited.length,drawn:left,total:inherited.length+left.length,deckRemaining:0});
+  assert.equal(refill[1].drawn.length,0);assert.equal(refill[1].deckRemaining,0);
+  assert.deepEqual(p.hand,[...inherited,...left]);assert.throws(()=>E.clearRound(s));
+  E.finishRefill(s);assert.throws(()=>E.finishRefill(s));E.assertState(s);
+ }
+});
+
+test('Every configured ability has a distinct vector badge and complete description; normal cards have none',()=>{
+ const skills=new Set(cards.map(c=>c.skill));
+ assert.deepEqual(new Set(Object.keys(abilityIcons)),skills);
+ assert.equal(abilityIcons.normal.length,0);
+ const shapes=new Set();
+ for(const skill of skills){
+  const c=cards.find(c=>c.skill===skill),entries=abilitiesFor(c);
+  if(skill==='normal'){assert(!abilityArt(c).includes('v42-ability-icon'));continue;}
+  assert(entries.length>0);
+  for(const ability of entries){assert(ability.name&&ability.rule.length>15&&ability.shape.startsWith('<'));assert(!shapes.has(ability.shape));shapes.add(ability.shape);}
+  assert(abilityArt(c).includes('<svg'));assert(abilityDetails(c).includes(entries[0].name));
+ }
 });

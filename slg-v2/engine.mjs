@@ -15,7 +15,28 @@ export function createGame(seed=crypto.getRandomValues(new Uint32Array(1))[0],tr
  for(const side of sides){const ids=training?[...tutorial[side],...tutorial.top[side],...deckIds.filter(id=>!tutorial[side].includes(id)&&!tutorial.top[side].includes(id))]:shuffle(s,side,[...deckIds]);s.sides[side]={hand:ids.slice(0,B.initialHand).map(id=>uid(side,id)),deck:ids.slice(B.initialHand).map(id=>uid(side,id)),discard:[],rows:newRows(),passed:false,points:0,roundHand:B.initialHand,played:0};}
  s.first=s.active=training?'player':random(s,'first')<.5?'player':'opponent';assertState(s);return s;
 }
-export function redraw(s,selected=[]){demand(s.phase==='redraw'&&!s.redrawn,'换牌已结束');const p=s.sides.player;demand(selected.length<=B.redraw&&new Set(selected).size===selected.length&&selected.every(u=>p.hand.includes(u)),'最多选择两张手牌');for(const side of sides){const f=s.sides[side];const chosen=side==='player'?selected:f.hand.filter(u=>definition(u).skill==='event').slice(0,B.redraw);if(chosen.length){f.hand=f.hand.filter(u=>!chosen.includes(u));f.hand.push(...f.deck.splice(0,chosen.length));f.deck=shuffle(s,side+'Redraw',[...f.deck,...chosen]);}}s.redrawn=true;s.phase='brief';assertState(s);}
+export function redraw(s,selected=[]){
+ demand(s.phase==='redraw'&&!s.redrawn,'换牌已结束');
+ const p=s.sides.player;
+ demand(selected.length<=B.redraw&&new Set(selected).size===selected.length&&selected.every(u=>p.hand.includes(u)),'最多选择'+B.redraw+'张手牌');
+ demand(p.deck.length>=selected.length,'剩余牌库不足，不能替换这些卡牌');
+ for(const side of sides){
+  const f=s.sides[side];
+  const chosen=side==='player'?selected:f.hand.filter(u=>definition(u).skill==='event').slice(0,Math.min(B.redraw,f.deck.length));
+  const drawn=f.deck.splice(0,chosen.length);
+  if(chosen.length){
+   f.hand=f.hand.filter(u=>!chosen.includes(u));
+   f.hand.push(...drawn);
+   f.deck=shuffle(s,side+'Redraw',[...f.deck,...chosen]);
+  }
+  if(side==='player')s.redrawReceipt={replaced:[...chosen],drawn,total:f.hand.length};
+ }
+ s.redrawn=true;s.phase=selected.length?'redrawResult':'brief';assertState(s);
+}
+export function finishRedraw(s){
+ demand(s.phase==='redrawResult'&&s.redrawn&&s.redrawReceipt,'当前没有待确认的换牌结果');
+ s.phase='brief';assertState(s);
+}
 export function breakdown(s,side,row,unit){const c=definition(unit.uid),line=s.sides[side].rows[row];return {base:c.base,synergy:c.skill==='synergy'?Math.min(B.synergyCap,Math.max(0,line.filter(x=>definition(x.uid).skill==='synergy').length-1)):0,coordination:c.skill!=='coordination'&&row==='government'&&line.some(x=>definition(x.uid).skill==='coordination')?B.coordination:0,condition:c.skill==='accountability'&&definition(s.events.government||'x:')?.id==='E01'?B.accountability:0,buff:unit.buff||0,penalty:s.events[row]?-B.eventPenalty:0};}
 export function points(s,side,row,unit){return Math.max(0,Object.values(breakdown(s,side,row,unit)).reduce((a,b)=>a+b,0));}
 export function rowScore(s,side,row){return s.sides[side].rows[row].reduce((a,u)=>a+points(s,side,row,u),0);}
@@ -38,7 +59,7 @@ export function execute(s,side,a){demand(ready(s,side),'当前不是本方行动
   if(c.skill==='filter'&&p.deck.length){drawn.push(...draw(s,side,1));discarded=a.target==='drawn'?drawn[0]:a.target;p.hand.splice(p.hand.indexOf(discarded),1);p.discard.push(discarded);}
  }
  if(side==='player')s.social=s.social.map((n,i)=>Math.max(0,Math.min(100,n+c.social[i])));
- p.played++;s.log.push({seq:++s.action,round:s.round,actor:side,uid:a.uid,op:'play',placedSide:a.side,row:a.row,skill:c.skill,affected,cleared,drawn:drawn.length,discarded,before,after:scoreArray(s),social:side==='player'?c.social:[0,0,0,0]});
+ p.played++;s.log.push({seq:++s.action,round:s.round,actor:side,uid:a.uid,op:'play',placedSide:a.side,row:a.row,skill:c.skill,affected,cleared,drawn:drawn.length,drawnCards:drawn,discarded,before,after:scoreArray(s),social:side==='player'?c.social:[0,0,0,0]});
  advance(s,side);assertState(s);
 }
 function advance(s,side){s.active=s.sides[other(side)].passed?side:other(side);autoPass(s);}
@@ -48,14 +69,12 @@ export function pass(s,side){demand(ready(s,side),'当前不能停牌');stop(s,s
 function autoPass(s){while(s.phase==='action'&&!legalActions(s,s.active).length)stop(s,s.active,true);}
 function refillRound(s,report){
  demand(!report.refill,'本场补牌已完成');
- demand(sides.every(side=>s.sides[side].deck.length>=B.roundRefill),'牌库不足，无法完成下一场固定补牌');
- report.refill=sides.map(side=>{const p=s.sides[side],inherited=p.hand.length,drawn=draw(s,side,B.roundRefill);return {side,inherited,drawn,total:p.hand.length};});
+ report.refill=sides.map(side=>{const p=s.sides[side],inherited=p.hand.length,drawn=draw(s,side,B.roundRefill);return {side,inherited,drawn,total:p.hand.length,deckRemaining:p.deck.length};});
  s.phase='refill';
 }
 export function clearRound(s){
  demand(s.phase==='story','当前不能进入下一局');
  const report=s.history.at(-1),continuing=s.training||s.round<B.rounds;
- if(continuing)demand(sides.every(side=>s.sides[side].deck.length>=B.roundRefill),'牌库不足，无法完成下一场固定补牌');
  for(const side of sides)for(const row of rows){for(const u of s.sides[side].rows[row])s.sides[owner(u.uid)].discard.push(u.uid);s.sides[side].rows[row]=[];}
  for(const u of Object.values(s.events))s.sides[owner(u)].discard.push(u);
  s.events={};

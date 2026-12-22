@@ -15,7 +15,8 @@ const result={label,games,rounds:Array.from({length:3},(_,i)=>({round:i+1,plays:
 for(let seed=1;seed<=games;seed++){
  const s=E.createGame(seed);E.redraw(s,s.sides.player.hand.filter(u=>E.definition(u).skill==='event').slice(0,2));
  for(let i=0;i<160&&s.phase!=='ending';i++){
-  if(s.phase==='brief')E.start(s);
+  if(s.phase==='redrawResult')E.finishRedraw(s);
+  else if(s.phase==='brief')E.start(s);
   else if(s.phase==='action')(baseline?baselineStep:aiStep)(s,s.active);
   else if(s.phase==='roundResult')s.phase='story';
   else if(s.phase==='story')E.clearRound(s);
