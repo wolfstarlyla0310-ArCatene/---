@@ -1,0 +1,11 @@
+import {cp,readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const source=resolve('dist'),dest=resolve(process.argv[2]||'release/众声之城_V5.0_Netlify');
+if(dest===source||dest.startsWith(source+'/'))throw Error('请选择独立的发布目录');
+await mkdir(dest,{recursive:true});
+if((await readdir(dest)).length)throw Error('发布目录必须为空，防止残留旧版资源');
+await cp(source,dest,{recursive:true});
+await cp(resolve(source,'index.html'),resolve(dest,'project.html'));
+const html=(await readFile(resolve(source,'slg-v2.html'),'utf8')).replace('<html lang="zh-CN">','<html lang="zh-CN" data-standalone="true">');
+await Promise.all(['index.html','slg-v2.html'].map(p=>writeFile(resolve(dest,p),html)));
+console.log(dest);

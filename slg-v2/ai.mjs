@@ -3,22 +3,13 @@ import {other,definition,owner,score,legalActions,execute,pass,aiRandom} from '.
 export function evaluate(s,side,a){
  const c=definition(a.uid),p=s.sides[side],op=other(side),view={events:{...s.events},sides:Object.fromEntries([side,op].map(k=>[k,{rows:structuredClone(s.sides[k].rows)}]))};
  if(c.skill==='clarify')view.events={};
- else if(c.skill==='event')view.events[c.row]=a.uid;
- else {view.sides[a.side].rows[a.row].push({uid:a.uid,buff:0});
- if(c.skill==='summon'&&p.deck.includes(side+':M02'))view.sides[side].rows.media.push({uid:side+':M02',buff:0});
- if(c.skill==='recover'&&a.target)view.sides[side].rows.media.push({uid:a.target,buff:0});
- if(c.skill==='recommend'&&a.target)view.sides[side].rows.platform.find(u=>u.uid===a.target).buff+=B.recommend;}
+ else if(c.skill==='event')view.events.platform=a.uid;
+ else if(c.skill==='recover')view.sides[side].rows.government.push({uid:a.target});
+ else view.sides[a.side].rows[a.row].push({uid:a.uid});
  const delta=score(view,side)-score(view,op)-(score(s,side)-score(s,op));
  let value=delta;
  if(c.skill==='exchange')value+=Math.min(p.deck.length,2)*(s.round<3?W.earlyDraw:W.lastDraw);
- if(c.skill==='filter'&&p.deck.length)value+=W.filter;
- if(c.skill==='synergy')value+=p.hand.filter(u=>u!==a.uid&&definition(u).skill==='synergy').length*W.synergy;
- if(c.skill==='coordination')value+=p.hand.filter(u=>u!==a.uid&&definition(u).row==='government'&&definition(u).skill!=='event').length*W.coordination;
- if(s.round<3&&['G06','M06','P05'].includes(c.id))value-=W.strongReserve;
- if(c.skill==='recover'&&a.target)value+=W.recover;
  if(c.skill==='event'&&delta<=0)value-=W.negativeEvent;
- // Discard weaker existing cards first; the unseen draw is a neutral estimate.
- if(c.skill==='filter'&&a.target&&a.target!=='drawn')value-=definition(a.target).base*.15;
  return {a,delta,value};
 }
 export function chooseAI(s,side='opponent'){
@@ -42,7 +33,7 @@ export function chooseAI(s,side='opponent'){
 }
 export function aiStep(s,side='opponent'){
  let a;
- if(s.training){const plays=s.log.filter(x=>x.actor===side&&x.op==='play').length,id=(s.legacyTutorial?['M01','G01','G02','P01','E05','P05','pass']:tutorial.opponentActions)[plays];a=id==='pass'?null:legalActions(s,side).find(x=>definition(x.uid).id===id);}
+ if(s.training&&s.round===1){const plays=s.log.filter(x=>x.actor===side&&x.op==='play').length,id=tutorial.opponentActions[plays];a=id==='pass'?null:legalActions(s,side).find(x=>definition(x.uid).id===id);}
  else a=chooseAI(s,side);
  if(a)execute(s,side,a);else pass(s,side);
 }

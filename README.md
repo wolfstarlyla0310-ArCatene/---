@@ -1,12 +1,21 @@
-# 众声之城 · V4.2
+# 众声之城 · V5.0
 
-## V4.2 国家战略与公共认知卡牌博弈
+## V5.0 新闻生产与公众认知
 
-访问 http://127.0.0.1:5173/slg-v2.html ，或在项目首页选择「众声之城 V4.2」。沿用现有入口和 Netlify 构建配置。新版采用双方各 26 张牌（包含两张事实澄清）、开局 12 张、六排对阵、三场胜点、跨局手牌保留并于第二、第三局各补 3 张、公共事件减益及独立社会报告。
+沿用 V4.2 的 `slg-v2.html` 网页入口、六排牌桌、主菜单与 Vite 构建。V5.0 双阵营各28张牌、独立阶段包、初始12张并可换2张、第二三幕各补4张，三局全部完成。对局比分独立于模拟新闻报道及公众认知反馈。数据分离于 `slg-v2/config.mjs`、`sources.mjs`、`narrative.mjs`，技能规则在 `engine.mjs`，UI 和图标继续沿用原模块。
 
-使用 npm ci 安装依赖后，运行 npm run dev。生产构建使用 npm run build，输出 dist。
+安装及构建：
 
-详见 [V4.2 开发和验证说明](docs/slg-v42-implementation.md)。
+```sh
+npm ci
+npm run dev
+npm run build
+node --test tests/slg-v5.test.mjs
+node tests/slg-v5-balance.mjs 2000
+node scripts/package-v5.mjs release/众声之城_V5.0_Netlify
+```
+
+Netlify 维持 `npm run build` 和 `dist`，独立发布目录根入口为 V5.0；`project.html` 保留原项目首页。浏览器验收脚本 `tests/slg-v5-browser.py` 需 Playwright 和 Chromium，支持传入发布目录、截图目录及 `CHROME_PATH`。旧版测试文件仅作 V4.2 历史参考，应在原版提交上运行。V5.0 保存于独立 localStorage 键，不读取旧版进度。
 
 ## V1.0 六回合经营
 
